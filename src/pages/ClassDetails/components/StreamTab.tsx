@@ -175,7 +175,7 @@ const StreamTab: React.FC<StreamTabProps> = ({ posts, classCode, isTeacher, user
               <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'linear-gradient(135deg, var(--primary-color), var(--secondary-color))', display: 'flex', alignItems: 'center', justifyItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 'bold' }}>
                 {user?.name.charAt(0).toUpperCase()}
               </div>
-              <span style={{ flex: 1, padding: '0.75rem 1rem', border: '1px solid var(--border-color)', borderRadius: '24px', background: 'rgba(15, 23, 42, 0.4)' }}>
+              <span style={{ flex: 1, padding: '0.75rem 1rem', border: '1px solid var(--border-color)', borderRadius: '24px', background: 'rgba(255, 255, 255, 0.8)' }}>
                 Announce something to your class or create an assignment...
               </span>
             </div>

@@ -2,14 +2,14 @@
   --primary-color: #6366f1;
   --primary-hover: #4f46e5;
   --secondary-color: #ec4899;
-  --background-dark: #0f172a;
-  --background-light: #1e293b;
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
-  --border-color: rgba(255, 255, 255, 0.1);
-  --glass-bg: rgba(30, 41, 59, 0.7);
-  --glass-border: rgba(255, 255, 255, 0.05);
-  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  --background-dark: #f8fafc;
+  --background-light: #ffffff;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --border-color: rgba(0, 0, 0, 0.08);
+  --glass-bg: rgba(255, 255, 255, 0.85);
+  --glass-border: rgba(0, 0, 0, 0.05);
+  --glass-shadow: 0 4px 24px 0 rgba(0, 0, 0, 0.04);
 }
 
 * {
@@ -47,7 +47,7 @@ a {
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  background: radial-gradient(circle at top left, #1e1b4b, #0f172a);
+  background: radial-gradient(circle at top left, #fdfbfb, #ebedee);
 }
 
 .login-card {
@@ -82,7 +82,7 @@ a {
   padding: 0.75rem 1rem;
   border-radius: 8px;
   border: 1px solid var(--border-color);
-  background: rgba(15, 23, 42, 0.5);
+  background: rgba(255, 255, 255, 0.9);
   color: var(--text-main);
   font-size: 1rem;
   transition: all 0.3s ease;
@@ -169,8 +169,8 @@ a {
 }
 
 .sidebar-nav li a:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text-main);
+  background: rgba(0, 0, 0, 0.04);
+  color: var(--primary-color);
 }
 
 .sidebar-nav li a .icon {
@@ -218,10 +218,11 @@ a {
 
 .main-header {
   padding: 1.5rem 2rem;
-  background: rgba(15, 23, 42, 0.8);
+  background: rgba(255, 255, 255, 0.85);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border-color);
   position: sticky;
+
   top: 0;
   z-index: 10;
 }
@@ -291,7 +292,7 @@ a {
 }
 
 .btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(0, 0, 0, 0.04);
 }
 
 .error-text {
@@ -330,7 +331,7 @@ tbody tr {
 }
 
 tbody tr:hover {
-  background-color: rgba(255, 255, 255, 0.02);
+  background-color: rgba(0, 0, 0, 0.02);
 }
 
 /* Modal styles */
@@ -406,7 +407,7 @@ tbody tr:hover {
 
 .tab-btn.active {
   color: var(--text-main) !important;
-  background: rgba(255, 255, 255, 0.02) !important;
+  background: rgba(0, 0, 0, 0.02) !important;
   border-radius: 8px 8px 0 0;
 }
 
@@ -425,6 +426,6 @@ tbody tr:hover {
 
 .attachment-item:hover {
   border-color: rgba(99, 102, 241, 0.4) !important;
-  background: rgba(255, 255, 255, 0.02) !important;
+  background: rgba(0, 0, 0, 0.02) !important;
 }
 

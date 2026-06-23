@@ -99,3 +99,28 @@ export interface AssignmentStudentDetail {
   };
   submission: Submission | null;
 }
+
+export interface LeaveRequestStats {
+  total: number;
+  pending: number;
+  approved: number;
+  rejected: number;
+}
+
+export interface LeaveRequest {
+  id: number;
+  studentId: number;
+  classId: number;
+  date: string;
+  reason: string;
+  evidence: string | null;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  createdAt: string;
+  updatedAt: string;
+  student: {
+    id: number;
+    name: string;
+    studentCode: string | null;
+    avatar: string | null;
+  };
+}

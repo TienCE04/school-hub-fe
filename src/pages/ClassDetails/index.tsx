@@ -8,13 +8,14 @@ import type { ClassDetailsData, Member, JoinRequest } from './types';
 import StreamTab from './components/StreamTab';
 import ClassworkTab from './components/ClassworkTab';
 import PeopleTab from './components/PeopleTab';
+import LeaveRequestsTab from './components/LeaveRequestsTab';
 
 const ClassDetails = () => {
   const { classCode } = useParams<{ classCode: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'stream' | 'classwork' | 'people'>('stream');
+  const [activeTab, setActiveTab] = useState<'stream' | 'classwork' | 'people' | 'leaveRequests'>('stream');
   const [classDetails, setClassDetails] = useState<ClassDetailsData | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([]);
@@ -168,6 +169,25 @@ const ClassDetails = () => {
         >
           People
         </button>
+        {isTeacher && (
+          <button
+            className={`tab-btn ${activeTab === 'leaveRequests' ? 'active' : ''}`}
+            onClick={() => setActiveTab('leaveRequests')}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: activeTab === 'leaveRequests' ? 'var(--primary-color)' : 'var(--text-muted)',
+              fontWeight: 600,
+              fontSize: '1.05rem',
+              cursor: 'pointer',
+              padding: '0.5rem 1rem',
+              borderBottom: activeTab === 'leaveRequests' ? '3px solid var(--primary-color)' : '3px solid transparent',
+              transition: 'all 0.3s'
+            }}
+          >
+            Xin nghỉ học
+          </button>
+        )}
       </div>
 
       {activeTab === 'stream' && (
@@ -196,6 +216,10 @@ const ClassDetails = () => {
           isTeacher={isTeacher}
           handleJoinRequestAction={handleJoinRequestAction}
         />
+      )}
+
+      {activeTab === 'leaveRequests' && isTeacher && (
+        <LeaveRequestsTab classId={classDetails.id} />
       )}
     </div>
   );
