@@ -1,24 +1,39 @@
-import React from 'react';
+import { lazy, Suspense } from 'react';
+import type { ReactNode } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import Layout from './components/Layout';
-import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
-import Semesters from './pages/Semesters';
-import Users from './pages/Users';
-import Classes from './pages/Classes';
-import ClassDetails from './pages/ClassDetails';
-import Schedule from './pages/Schedule';
-import AdminSchedule from './pages/AdminSchedule';
+import type { Role } from './types/auth';
 
-const PrivateRoute = ({ children, roles }: { children: React.ReactNode, roles?: string[] }) => {
+const Layout = lazy(() => import('./components/Layout'));
+const Login = lazy(() => import('./pages/Login'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Semesters = lazy(() => import('./pages/semesters/SemestersPage'));
+const Users = lazy(() => import('./pages/users/UsersPage'));
+const Classes = lazy(() => import('./pages/classes/ClassesPage'));
+const ClassDetails = lazy(() => import('./pages/ClassDetails/ClassDetailsPage'));
+const Schedule = lazy(() => import('./pages/schedule/SchedulePage'));
+const AdminSchedule = lazy(() => import('./pages/admin-schedule/AdminSchedulePage'));
+
+const RouteLoading = () => (
+  <div className="page-loading" role="status" aria-live="polite">
+    Đang tải...
+  </div>
+);
+
+const RequireAuth = ({ children }: { children: ReactNode }) => {
   const { token, user } = useAuth();
 
-  if (!token) {
+  if (!token || !user) {
     return <Navigate to="/login" replace />;
   }
 
-  if (roles && user && !roles.includes(user.role)) {
+  return <>{children}</>;
+};
+
+const RoleRoute = ({ children, roles }: { children: ReactNode, roles: Role[] }) => {
+  const { user } = useAuth();
+
+  if (!user || !roles.includes(user.role)) {
     return <Navigate to="/" replace />;
   }
 
@@ -27,36 +42,38 @@ const PrivateRoute = ({ children, roles }: { children: React.ReactNode, roles?: 
 
 const AppRoutes = () => {
   return (
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/" element={<PrivateRoute><Layout /></PrivateRoute>}>
-        <Route index element={<Dashboard />} />
-        <Route
-          path="semesters"
-          element={<PrivateRoute roles={['ADMIN']}><Semesters /></PrivateRoute>}
-        />
-        <Route
-          path="users"
-          element={<PrivateRoute roles={['ADMIN']}><Users /></PrivateRoute>}
-        />
-        <Route
-          path="classes"
-          element={<PrivateRoute roles={['ADMIN', 'TEACHER']}><Classes /></PrivateRoute>}
-        />
-        <Route
-          path="admin/schedule"
-          element={<PrivateRoute roles={['ADMIN']}><AdminSchedule /></PrivateRoute>}
-        />
-        <Route
-          path="schedule"
-          element={<PrivateRoute roles={['TEACHER']}><Schedule /></PrivateRoute>}
-        />
-        <Route
-          path="classes/:classCode"
-          element={<PrivateRoute roles={['ADMIN', 'TEACHER']}><ClassDetails /></PrivateRoute>}
-        />
-      </Route>
-    </Routes>
+    <Suspense fallback={<RouteLoading />}>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/" element={<RequireAuth><Layout /></RequireAuth>}>
+          <Route index element={<Dashboard />} />
+          <Route
+            path="semesters"
+            element={<RoleRoute roles={['ADMIN']}><Semesters /></RoleRoute>}
+          />
+          <Route
+            path="users"
+            element={<RoleRoute roles={['ADMIN']}><Users /></RoleRoute>}
+          />
+          <Route
+            path="classes"
+            element={<RoleRoute roles={['ADMIN', 'TEACHER']}><Classes /></RoleRoute>}
+          />
+          <Route
+            path="admin/schedule"
+            element={<RoleRoute roles={['ADMIN']}><AdminSchedule /></RoleRoute>}
+          />
+          <Route
+            path="schedule"
+            element={<RoleRoute roles={['TEACHER']}><Schedule /></RoleRoute>}
+          />
+          <Route
+            path="classes/:classCode"
+            element={<RoleRoute roles={['ADMIN', 'TEACHER']}><ClassDetails /></RoleRoute>}
+          />
+        </Route>
+      </Routes>
+    </Suspense>
   );
 };
 

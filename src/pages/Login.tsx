@@ -1,8 +1,10 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useState } from 'react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import { getApiErrorMessage } from '../utils/apiError';
+import type { AuthUser, AuthTokens } from '../types/auth';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -13,26 +15,24 @@ const Login = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
 
     try {
-      const response = await api.post('/auth/login', { email, password });
-      // Depending on the backend response structure:
-      const { accessToken, user } = response.data;
+      const response = await api.post<AuthTokens & { user: AuthUser }>('/auth/login', { email, password });
+      const { user } = response.data;
       
       if (user.role === 'STUDENT') {
         setError('Students are not allowed to login to the admin portal.');
-        setLoading(false);
         return;
       }
 
-      login(accessToken, user);
+      login(response.data, user);
       navigate('/');
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Login failed. Please try again.');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Login failed. Please try again.'));
     } finally {
       setLoading(false);
     }

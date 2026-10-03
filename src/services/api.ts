@@ -1,15 +1,98 @@
-import axios from 'axios';
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import {
+  clearAuthSession,
+  getAccessToken,
+  getRefreshToken,
+  AUTH_EXPIRED_EVENT,
+  REFRESH_TOKEN_KEY,
+  updateAccessToken,
+} from './authStorage';
+
+interface RefreshResponse {
+  accessToken: string;
+  refreshToken: string;
+}
+
+type RetryableRequestConfig = InternalAxiosRequestConfig & {
+  _retry?: boolean;
+};
 
 const api = axios.create({
   baseURL: '/api', // Using proxy from vite.config.ts
 });
 
+const refreshClient = axios.create({
+  baseURL: '/api',
+});
+
+let refreshPromise: Promise<string> | null = null;
+
+const isAuthRequest = (url?: string) =>
+  url?.includes('/auth/login') ||
+  url?.includes('/auth/refresh') ||
+  url?.includes('/auth/logout');
+
+const clearExpiredSession = () => {
+  clearAuthSession();
+  window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+};
+
+const refreshAccessToken = async (refreshToken: string) => {
+  if (!refreshPromise) {
+    refreshPromise = refreshClient
+      .post<RefreshResponse>('/auth/refresh', { refreshToken })
+      .then(({ data }) => {
+        updateAccessToken(data.accessToken);
+        localStorage.setItem(REFRESH_TOKEN_KEY, data.refreshToken);
+        return data.accessToken;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+
+  return refreshPromise;
+};
+
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  const token = getAccessToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error: AxiosError) => {
+    const originalRequest = error.config as RetryableRequestConfig | undefined;
+
+    if (
+      error.response?.status !== 401 ||
+      !originalRequest ||
+      originalRequest._retry ||
+      isAuthRequest(originalRequest.url)
+    ) {
+      return Promise.reject(error);
+    }
+
+    const refreshToken = getRefreshToken();
+    if (!refreshToken) {
+      clearExpiredSession();
+      return Promise.reject(error);
+    }
+
+    originalRequest._retry = true;
+
+    try {
+      const accessToken = await refreshAccessToken(refreshToken);
+      originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+      return api(originalRequest);
+    } catch (refreshError) {
+      clearExpiredSession();
+      return Promise.reject(refreshError);
+    }
+  },
+);
 
 export default api;

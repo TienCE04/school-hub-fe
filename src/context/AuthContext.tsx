@@ -1,52 +1,70 @@
-/* eslint-disable react-hooks/set-state-in-effect, react-refresh/only-export-components */
-import { createContext, useContext, useState, useEffect } from 'react';
+/* eslint-disable react-refresh/only-export-components */
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-
-interface User {
-  id: number;
-  name: string;
-  email: string;
-  role: 'ADMIN' | 'TEACHER' | 'STUDENT';
-}
+import api from '../services/api';
+import {
+  clearAuthSession,
+  loadAuthSession,
+  getRefreshToken,
+  AUTH_EXPIRED_EVENT,
+  saveAuthSession,
+} from '../services/authStorage';
+import type { AuthSession, AuthTokens, AuthUser } from '../types/auth';
 
 interface AuthContextType {
-  user: User | null;
+  user: AuthUser | null;
   token: string | null;
-  login: (token: string, user: User) => void;
-  logout: () => void;
+  login: (tokens: AuthTokens, user: AuthUser) => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+  const [session, setSession] = useState<AuthSession | null>(() => loadAuthSession());
 
   useEffect(() => {
-    const storedToken = localStorage.getItem('token');
-    const storedUser = localStorage.getItem('user');
-    if (storedToken && storedUser) {
-      setToken(storedToken);
-      setUser(JSON.parse(storedUser));
+    const handleExpired = () => setSession(null);
+    const handleStorageChange = () => setSession(loadAuthSession());
+
+    window.addEventListener(AUTH_EXPIRED_EVENT, handleExpired);
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+      window.removeEventListener(AUTH_EXPIRED_EVENT, handleExpired);
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
+
+  const login = useCallback((tokens: AuthTokens, newUser: AuthUser) => {
+    saveAuthSession(tokens, newUser);
+    setSession({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, user: newUser });
+  }, []);
+
+  const logout = useCallback(async () => {
+    const refreshToken = getRefreshToken();
+
+    try {
+      if (refreshToken) {
+        await api.post('/auth/logout', { refreshToken });
+      }
+    } catch {
+      // Local session must still be cleared when the API is unavailable.
+    } finally {
+      clearAuthSession();
+      setSession(null);
     }
   }, []);
 
-  const login = (newToken: string, newUser: User) => {
-    setToken(newToken);
-    setUser(newUser);
-    localStorage.setItem('token', newToken);
-    localStorage.setItem('user', JSON.stringify(newUser));
-  };
-
-  const logout = () => {
-    setToken(null);
-    setUser(null);
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-  };
+  const value = useMemo<AuthContextType>(() => ({
+    user: session?.user || null,
+    token: session?.accessToken || null,
+    login,
+    logout,
+  }), [login, logout, session]);
 
   return (
-    <AuthContext.Provider value={{ user, token, login, logout }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );
