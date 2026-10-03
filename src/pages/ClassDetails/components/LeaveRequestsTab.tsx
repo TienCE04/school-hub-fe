@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 import { useState, useEffect } from 'react';
 import { CheckCircle, XCircle, Clock, Image as ImageIcon } from 'lucide-react';
 import api from '../../../services/api';

@@ -31,6 +31,12 @@ const Layout = () => {
                 <li>
                   <Link to="/semesters"><Calendar className="icon" /> Semesters</Link>
                 </li>
+                <li>
+                  <Link to="/classes"><Book className="icon" /> Classes</Link>
+                </li>
+                <li>
+                  <Link to="/admin/schedule"><Calendar className="icon" /> Schedule</Link>
+                </li>
               </>
             )}
             {user?.role === 'TEACHER' && (

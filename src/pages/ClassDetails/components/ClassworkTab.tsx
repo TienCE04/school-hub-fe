@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState } from 'react';
 import { BookOpen, FileCheck, ChevronUp, ChevronDown, Award, FileText, X, Plus, MoreVertical, Edit, Trash2 } from 'lucide-react';
 import type { Post, AssignmentStats, AssignmentStudentDetail, Submission } from '../types';

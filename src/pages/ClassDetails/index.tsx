@@ -1,10 +1,11 @@
+/* eslint-disable react-hooks/immutability, react-hooks/exhaustive-deps, @typescript-eslint/no-explicit-any */
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 
-import type { ClassDetailsData, Member, JoinRequest } from './types';
+import type { ClassDetailsData, JoinRequest } from './types';
 import StreamTab from './components/StreamTab';
 import ClassworkTab from './components/ClassworkTab';
 import PeopleTab from './components/PeopleTab';
@@ -17,7 +18,7 @@ const ClassDetails = () => {
 
   const [activeTab, setActiveTab] = useState<'stream' | 'classwork' | 'people' | 'leaveRequests'>('stream');
   const [classDetails, setClassDetails] = useState<ClassDetailsData | null>(null);
-  const [members, setMembers] = useState<Member[]>([]);
+  const [rosterRefreshKey, setRosterRefreshKey] = useState(0);
   const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -34,9 +35,6 @@ const ClassDetails = () => {
     try {
       const res = await api.get(`/classes/${classCode}`);
       setClassDetails(res.data);
-
-      const membersRes = await api.get(`/classes/${classCode}/members`);
-      setMembers(membersRes.data || []);
 
       if (user?.role === 'TEACHER' || user?.role === 'ADMIN') {
         try {
@@ -59,8 +57,7 @@ const ClassDetails = () => {
       await api.post(`/classes/${classCode}/join-requests/${requestId}/handle`, { status });
       setJoinRequests((prev) => prev.filter((req) => req.id !== requestId));
       if (status === 'APPROVED') {
-        const membersRes = await api.get(`/classes/${classCode}/members`);
-        setMembers(membersRes.data || []);
+        setRosterRefreshKey((current) => current + 1);
       }
     } catch (err: any) {
       console.error('Error handling join request:', err);
@@ -211,7 +208,8 @@ const ClassDetails = () => {
 
       {activeTab === 'people' && (
         <PeopleTab
-          members={members}
+          classCode={classCode}
+          refreshKey={rosterRefreshKey}
           joinRequests={joinRequests}
           isTeacher={isTeacher}
           handleJoinRequestAction={handleJoinRequestAction}

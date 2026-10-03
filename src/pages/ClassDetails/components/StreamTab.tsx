@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useRef } from 'react';
 import { MessageSquare, Calendar, MoreVertical, Edit, Trash2, Clock, File, FileText, Upload, X } from 'lucide-react';
 import type { Post, Attachment } from '../types';

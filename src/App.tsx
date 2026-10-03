@@ -9,6 +9,7 @@ import Users from './pages/Users';
 import Classes from './pages/Classes';
 import ClassDetails from './pages/ClassDetails';
 import Schedule from './pages/Schedule';
+import AdminSchedule from './pages/AdminSchedule';
 
 const PrivateRoute = ({ children, roles }: { children: React.ReactNode, roles?: string[] }) => {
   const { token, user } = useAuth();
@@ -41,6 +42,10 @@ const AppRoutes = () => {
         <Route
           path="classes"
           element={<PrivateRoute roles={['ADMIN', 'TEACHER']}><Classes /></PrivateRoute>}
+        />
+        <Route
+          path="admin/schedule"
+          element={<PrivateRoute roles={['ADMIN']}><AdminSchedule /></PrivateRoute>}
         />
         <Route
           path="schedule"
