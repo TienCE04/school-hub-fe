@@ -7,6 +7,7 @@ export interface Subject {
   startTime: string;
   endTime: string;
   startDate: string;
+  weekRanges?: { startWeek: number; endWeek: number }[] | null;
   session: 'MORNING' | 'AFTERNOON' | 'EVENING';
   classId: number | null;
 }
@@ -19,5 +20,6 @@ export interface Semester {
   semesterStartDate?: string;
   semesterEndDate?: string;
   totalWeeks: number;
+  weekRanges?: { startWeek: number; endWeek: number }[];
   subjects?: Subject[];
 }

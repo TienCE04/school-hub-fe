@@ -13,6 +13,7 @@ const Classes = lazy(() => import('./pages/classes/ClassesPage'));
 const ClassDetails = lazy(() => import('./pages/ClassDetails/ClassDetailsPage'));
 const Schedule = lazy(() => import('./pages/schedule/SchedulePage'));
 const AdminSchedule = lazy(() => import('./pages/admin-schedule/AdminSchedulePage'));
+const Account = lazy(() => import('./pages/AccountPage'));
 
 const RouteLoading = () => (
   <div className="page-loading" role="status" aria-live="polite">
@@ -47,6 +48,7 @@ const AppRoutes = () => {
         <Route path="/login" element={<Login />} />
         <Route path="/" element={<RequireAuth><Layout /></RequireAuth>}>
           <Route index element={<Dashboard />} />
+          <Route path="account" element={<Account />} />
           <Route
             path="semesters"
             element={<RoleRoute roles={['ADMIN']}><Semesters /></RoleRoute>}

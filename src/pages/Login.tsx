@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { getApiErrorMessage } from '../utils/apiError';
@@ -14,9 +14,11 @@ const Login = () => {
   
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setError('');
     setLoading(true);
 
@@ -25,7 +27,8 @@ const Login = () => {
       const { user } = response.data;
       
       if (user.role === 'STUDENT') {
-        setError('Students are not allowed to login to the admin portal.');
+        await api.post('/auth/logout', { refreshToken: response.data.refreshToken }, { headers: { Authorization: `Bearer ${response.data.accessToken}` } });
+        setError('Cổng quản lý dành cho admin và giảng viên.');
         return;
       }
 
@@ -41,7 +44,9 @@ const Login = () => {
   return (
     <div className="login-container">
       <div className="login-card glass">
-        <h2>School Hub Admin</h2>
+        <h2>School Hub</h2>
+        <p className="modal-description">Cổng quản lý dành cho admin và giảng viên</p>
+        {location.state?.message && <p role="status">{location.state.message}</p>}
         <form onSubmit={handleLogin}>
           <div className="form-group">
             <label htmlFor="email">Email</label>
@@ -55,7 +60,7 @@ const Login = () => {
             />
           </div>
           <div className="form-group">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">Mật khẩu</label>
             <input
               type="password"
               id="password"
@@ -67,7 +72,7 @@ const Login = () => {
           </div>
           {error && <p className="error-text">{error}</p>}
           <button type="submit" className="btn-primary" disabled={loading} style={{ marginTop: '1rem' }}>
-            {loading ? 'Signing in...' : 'Sign In'}
+            {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
           </button>
         </form>
       </div>

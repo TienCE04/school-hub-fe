@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { getApiErrorMessage } from '../../utils/apiError';
@@ -11,12 +12,13 @@ import { emptyProfile, emptyResponse } from './types';
 import type { Role, StudentProfile, UserItem, UsersResponse } from './types';
 
 const UsersPage = () => {
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, updateUser } = useAuth();
+  const [searchParams] = useSearchParams();
   const [data, setData] = useState<UsersResponse>(emptyResponse);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState<Role | ''>('');
+  const [roleFilter, setRoleFilter] = useState<Role | ''>(() => { const role = searchParams.get('role'); return role === 'TEACHER' || role === 'STUDENT' || role === 'ADMIN' ? role : ''; });
   const [page, setPage] = useState(1);
 
   const [modal, setModal] = useState<'create' | 'edit' | 'reset' | null>(null);
@@ -28,6 +30,8 @@ const UsersPage = () => {
   const [studentCode, setStudentCode] = useState('');
   const [profile, setProfile] = useState<StudentProfile>(emptyProfile);
   const [resetPassword, setResetPassword] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -47,6 +51,7 @@ const UsersPage = () => {
   useEffect(() => { void fetchUsers(); }, [page, roleFilter]);
 
   const resetForm = () => {
+    setFormError('');
     setName('');
     setEmail('');
     setPassword('');
@@ -68,6 +73,7 @@ const UsersPage = () => {
   };
 
   const openEdit = (user: UserItem) => {
+    setFormError('');
     setSelectedUser(user);
     setName(user.name);
     setEmail(user.email);
@@ -78,6 +84,7 @@ const UsersPage = () => {
   };
 
   const openReset = (user: UserItem) => {
+    setFormError('');
     setSelectedUser(user);
     setResetPassword('');
     setModal('reset');
@@ -91,6 +98,8 @@ const UsersPage = () => {
 
   const handleCreate = async (event: FormEvent) => {
     event.preventDefault();
+    if (saving) return;
+    setSaving(true); setFormError('');
     try {
       await api.post('/users', {
         name: name.trim(), email: email.trim(), password, role,
@@ -99,13 +108,14 @@ const UsersPage = () => {
       closeModal();
       await fetchUsers();
     } catch (requestError: unknown) {
-      window.alert(getApiErrorMessage(requestError, 'Không thể tạo tài khoản.'));
-    }
+      setFormError(getApiErrorMessage(requestError, 'Không thể tạo tài khoản.'));
+    } finally { setSaving(false); }
   };
 
   const handleEdit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!selectedUser) return;
+    if (!selectedUser || saving) return;
+    setSaving(true); setFormError('');
     try {
       await api.put(`/users/${selectedUser.id}`, {
         name: name.trim(),
@@ -114,11 +124,12 @@ const UsersPage = () => {
         studentCode: role === 'STUDENT' ? studentCode.trim() : null,
         ...(role === 'STUDENT' ? { profile } : {}),
       });
+      if (selectedUser.id === currentUser?.id) updateUser({ ...currentUser, name: name.trim(), email: email.trim() });
       closeModal();
       await fetchUsers();
     } catch (requestError: unknown) {
-      window.alert(getApiErrorMessage(requestError, 'Không thể cập nhật tài khoản.'));
-    }
+      setFormError(getApiErrorMessage(requestError, 'Không thể cập nhật tài khoản.'));
+    } finally { setSaving(false); }
   };
 
   const handleDelete = async (user: UserItem) => {
@@ -135,14 +146,15 @@ const UsersPage = () => {
 
   const handleReset = async (event: FormEvent) => {
     event.preventDefault();
-    if (!selectedUser) return;
+    if (!selectedUser || saving) return;
+    setSaving(true); setFormError('');
     try {
       await api.post(`/users/${selectedUser.id}/reset-password`, { newPassword: resetPassword });
       closeModal();
       window.alert('Đã đặt lại mật khẩu.');
     } catch (requestError: unknown) {
-      window.alert(getApiErrorMessage(requestError, 'Không thể đặt lại mật khẩu.'));
-    }
+      setFormError(getApiErrorMessage(requestError, 'Không thể đặt lại mật khẩu.'));
+    } finally { setSaving(false); }
   };
 
   const updateProfile = (key: keyof StudentProfile, value: string) => {
@@ -177,9 +189,9 @@ const UsersPage = () => {
 
       <UsersTable data={data} loading={loading} error={error} currentUserId={currentUser?.id} page={page} onEdit={openEdit} onReset={openReset} onDelete={(user) => void handleDelete(user)} onPageChange={setPage} />
 
-      {modal === 'create' && <UserFormModal mode="create" name={name} email={email} password={password} role={role} studentCode={studentCode} profile={profile} onClose={closeModal} onSubmit={handleCreate} onFieldChange={updateField} onRoleChange={setRole} onStudentCodeChange={setStudentCode} onProfileChange={updateProfile} />}
-      {modal === 'edit' && <UserFormModal mode="edit" name={name} email={email} password={password} role={role} studentCode={studentCode} profile={profile} onClose={closeModal} onSubmit={handleEdit} onFieldChange={updateField} onRoleChange={setRole} onStudentCodeChange={setStudentCode} onProfileChange={updateProfile} />}
-      {modal === 'reset' && selectedUser && <ResetPasswordModal email={selectedUser.email} password={resetPassword} onPasswordChange={setResetPassword} onClose={closeModal} onSubmit={handleReset} />}
+      {modal === 'create' && <UserFormModal saving={saving} error={formError} mode="create" name={name} email={email} password={password} role={role} studentCode={studentCode} profile={profile} onClose={closeModal} onSubmit={handleCreate} onFieldChange={updateField} onRoleChange={setRole} onStudentCodeChange={setStudentCode} onProfileChange={updateProfile} />}
+      {modal === 'edit' && <UserFormModal saving={saving} error={formError} lockRole={selectedUser?.id === currentUser?.id} mode="edit" name={name} email={email} password={password} role={role} studentCode={studentCode} profile={profile} onClose={closeModal} onSubmit={handleEdit} onFieldChange={updateField} onRoleChange={setRole} onStudentCodeChange={setStudentCode} onProfileChange={updateProfile} />}
+      {modal === 'reset' && selectedUser && <ResetPasswordModal saving={saving} error={formError} email={selectedUser.email} password={resetPassword} onPasswordChange={setResetPassword} onClose={closeModal} onSubmit={handleReset} />}
     </div>
   );
 };

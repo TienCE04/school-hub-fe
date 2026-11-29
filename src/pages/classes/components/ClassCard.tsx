@@ -22,12 +22,17 @@ const ClassCard = ({
     <p>{classItem.description || 'Chưa có mô tả.'}</p>
     <div className="class-card-meta">
       <span className="badge">Mã: {classItem.code}</span>
-      {isAdmin && <span className="badge">{classItem.membersCount || 0} thành viên</span>}
+      <span className="badge">{classItem.membersCount || 0} thành viên</span>
+      {classItem.studentCount !== undefined && <span className="badge">{classItem.studentCount} sinh viên</span>}
     </div>
+    {(classItem.subject?.title || classItem.subjectName) && <p>{classItem.subject?.title || classItem.subjectName}</p>}
+    {classItem.subjectSessionCount !== undefined && <p>{classItem.subjectSessionCount} buổi theo lịch học kỳ</p>}
+    {isAdmin && classItem.members?.length ? <p>Giảng viên: {classItem.members.map((member) => member.name).join(', ')}</p> : null}
     <div className="class-card-actions">
       <button className="btn-secondary" onClick={() => onView(classItem)}>
         {isAdmin ? 'Xem' : 'Xem lớp'}
       </button>
+      {!isAdmin && <button className="btn-secondary" onClick={() => onEdit(classItem)}>Sửa lớp</button>}
       {isAdmin && (
         <>
           <button className="btn-secondary" onClick={() => onEdit(classItem)}>Sửa</button>

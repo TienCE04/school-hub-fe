@@ -1,4 +1,4 @@
-import { Outlet, Link, useNavigate } from 'react-router-dom';
+import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { LogOut, Book, Calendar, Users, Home } from 'lucide-react';
 
@@ -12,54 +12,55 @@ const Layout = () => {
   };
 
   return (
-    <div className="layout-container">
+    <div className={`layout-container ${user?.role === 'TEACHER' ? 'teacher-workspace' : ''}`}>
       <aside className="sidebar">
         <div className="sidebar-header">
           <h2>School Hub</h2>
-          <p>{user?.role}</p>
+          <p>{user?.role === 'TEACHER' ? 'Không gian giảng viên' : user?.role}</p>
         </div>
         <nav className="sidebar-nav">
           <ul>
             <li>
-              <Link to="/"><Home className="icon" /> Dashboard</Link>
+              <NavLink to="/" end><Home className="icon" /> Tổng quan</NavLink>
             </li>
             {user?.role === 'ADMIN' && (
               <>
                 <li>
-                  <Link to="/users"><Users className="icon" /> Users</Link>
+                  <NavLink to="/users"><Users className="icon" /> Tài khoản</NavLink>
                 </li>
                 <li>
-                  <Link to="/semesters"><Calendar className="icon" /> Semesters</Link>
+                  <NavLink to="/semesters"><Calendar className="icon" /> Học kỳ</NavLink>
                 </li>
                 <li>
-                  <Link to="/classes"><Book className="icon" /> Classes</Link>
+                  <NavLink to="/classes"><Book className="icon" /> Lớp học</NavLink>
                 </li>
                 <li>
-                  <Link to="/admin/schedule"><Calendar className="icon" /> Schedule</Link>
+                  <NavLink to="/admin/schedule"><Calendar className="icon" /> Môn và lịch học</NavLink>
                 </li>
               </>
             )}
             {user?.role === 'TEACHER' && (
               <>
                 <li>
-                  <Link to="/schedule"><Calendar className="icon" /> My Schedule</Link>
+                  <NavLink to="/schedule"><Calendar className="icon" /> Lịch giảng dạy</NavLink>
                 </li>
                 <li>
-                  <Link to="/classes"><Book className="icon" /> My Classes</Link>
+                  <NavLink to="/classes"><Book className="icon" /> Lớp của tôi</NavLink>
                 </li>
               </>
             )}
+            <li><NavLink to="/account"><Users className="icon" /> Tài khoản của tôi</NavLink></li>
           </ul>
         </nav>
         <div className="sidebar-footer">
           <button className="btn-logout" onClick={handleLogout}>
-            <LogOut className="icon" /> Logout
+            <LogOut className="icon" /> Đăng xuất
           </button>
         </div>
       </aside>
       <main className="main-content">
         <header className="main-header">
-          <h1>Welcome, {user?.name}</h1>
+          <div>{user?.role === 'TEACHER' && <p className="section-eyebrow">GIẢNG DẠY & CHUYÊN CẦN</p>}<h1>Xin chào, {user?.name}</h1></div>
         </header>
         <div className="content-area">
           <Outlet />

@@ -2,6 +2,7 @@ import type { StudentProfile, Role } from '../types';
 
 interface UserRoleFieldsProps {
   role: Role;
+  lockRole?: boolean;
   studentCode: string;
   profile: StudentProfile;
   onRoleChange: (role: Role) => void;
@@ -11,6 +12,7 @@ interface UserRoleFieldsProps {
 
 const UserRoleFields = ({
   role,
+  lockRole,
   studentCode,
   profile,
   onRoleChange,
@@ -20,7 +22,7 @@ const UserRoleFields = ({
   <>
     <div className="form-group">
       <label htmlFor="user-role">Vai trò</label>
-      <select id="user-role" className="form-control" value={role} onChange={(event) => onRoleChange(event.target.value as Role)}>
+      <select id="user-role" disabled={lockRole} className="form-control" value={role} onChange={(event) => onRoleChange(event.target.value as Role)}>
         <option value="STUDENT">Sinh viên</option>
         <option value="TEACHER">Giảng viên</option>
         <option value="ADMIN">Admin</option>

@@ -3,11 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../services/api';
+import { loadTeacherDirectory } from '../../services/userDirectory';
+import { vietnamDateTime } from '../../utils/vietnamDate';
 import { getApiErrorMessage } from '../../utils/apiError';
 import ImportScheduleCard from './components/ImportScheduleCard';
 import SubjectFormModal from './components/SubjectFormModal';
 import SubjectsTable from './components/SubjectsTable';
-import { blankForm, dateInput, parseCsv, timeInput } from './utils';
+import { blankForm, dateInput, formatWeekRanges, parseCsv, subjectWeekRangesPayload, timeInput } from './utils';
 import type { ImportRow, Semester, Subject, SubjectForm, User, UserResponse } from './types';
 
 const AdminSchedulePage = () => {
@@ -19,6 +21,8 @@ const AdminSchedulePage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showModal, setShowModal] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
   const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
   const [form, setForm] = useState<SubjectForm>(blankForm());
   const [selectedStudents, setSelectedStudents] = useState<User[]>([]);
@@ -32,6 +36,7 @@ const AdminSchedulePage = () => {
   const [importMessage, setImportMessage] = useState('');
   const [importFileName, setImportFileName] = useState('');
   const importFileRef = useRef<HTMLInputElement>(null);
+  const selectedSemester = semesters.find((semester) => semester.id === semesterId);
 
   const fetchSemesters = async () => {
     try {
@@ -47,8 +52,7 @@ const AdminSchedulePage = () => {
 
   const fetchTeachers = async () => {
     try {
-      const response = await api.get<UserResponse>('/users', { params: { role: 'TEACHER', limit: 100 } });
-      setTeachers(response.data.users || []);
+      setTeachers(await loadTeacherDirectory());
     } catch (requestError: unknown) {
       setError(getApiErrorMessage(requestError, 'Không thể tải danh sách giảng viên.'));
     }
@@ -78,16 +82,21 @@ const AdminSchedulePage = () => {
   };
 
   const openAdd = () => {
+    setFormError('');
     setEditingSubject(null);
-    setForm(blankForm());
+    const today = dateInput(new Date());
+    const firstDay = selectedSemester ? dateInput(selectedSemester.startDate) : today;
+    const lastDay = selectedSemester ? dateInput(selectedSemester.endDate) : today;
+    setForm({ ...blankForm(), startDate: today >= firstDay && today <= lastDay ? today : firstDay });
     setSelectedStudents([]);
     resetStudentSearch();
     setShowModal(true);
   };
 
   const openEdit = (subject: Subject) => {
+    setFormError('');
     setEditingSubject(subject);
-    setForm({ title: subject.title, subjectCode: subject.subjectCode, classCode: subject.classCode, location: subject.location, session: subject.session, startTime: timeInput(subject.startTime), endTime: timeInput(subject.endTime), startDate: dateInput(new Date(subject.startDate)), teacherId: String(subject.teacher?.id || '') });
+    setForm({ title: subject.title, subjectCode: subject.subjectCode, classCode: subject.classCode, location: subject.location, session: subject.session, startTime: timeInput(subject.startTime), endTime: timeInput(subject.endTime), startDate: dateInput(new Date(subject.startDate)), weekRanges: formatWeekRanges(subject.weekRanges), teacherId: String(subject.teacher?.id || '') });
     setSelectedStudents(subject.students || []);
     resetStudentSearch();
     setShowModal(true);
@@ -128,26 +137,34 @@ const AdminSchedulePage = () => {
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!semesterId) return;
-    const startTime = new Date(`${form.startDate}T${form.startTime}`);
-    const endTime = new Date(`${form.startDate}T${form.endTime}`);
-    if (endTime <= startTime) { window.alert('Giờ kết thúc phải sau giờ bắt đầu.'); return; }
+    if (!selectedSemester || saving) return;
+    setFormError('');
+    let startTime: Date;
+    let endTime: Date;
+    let weekRanges: ReturnType<typeof subjectWeekRangesPayload>;
+    try {
+      startTime = new Date(vietnamDateTime(form.startDate, form.startTime));
+      endTime = new Date(vietnamDateTime(form.startDate, form.endTime));
+      weekRanges = subjectWeekRangesPayload(form.weekRanges, selectedSemester, form.startDate);
+    } catch (error) { setFormError(error instanceof Error ? error.message : 'Lịch học không hợp lệ.'); return; }
+    if (endTime <= startTime) { setFormError('Giờ kết thúc phải sau giờ bắt đầu.'); return; }
 
     const payload = {
       title: form.title.trim(), subjectCode: form.subjectCode.trim(), classCode: form.classCode.trim() || undefined,
       location: form.location.trim(), session: form.session, startTime: startTime.toISOString(), endTime: endTime.toISOString(),
-      startDate: new Date(`${form.startDate}T00:00:00`).toISOString(), teacherId: form.teacherId ? Number(form.teacherId) : null,
+      startDate: vietnamDateTime(form.startDate), weekRanges, teacherId: form.teacherId ? Number(form.teacherId) : null,
       ...(!editingSubject || studentSelectionChanged ? { studentIds: selectedStudents.map((student) => student.id) } : {}),
     };
 
+    setSaving(true);
     try {
       if (editingSubject) await api.put(`/schedule/subjects/${editingSubject.id}`, payload);
-      else await api.post(`/schedule/${semesterId}/subjects`, payload);
+      else await api.post(`/schedule/${selectedSemester.id}/subjects`, payload);
       setShowModal(false);
-      await fetchSubjects(semesterId);
+      await fetchSubjects(selectedSemester.id);
     } catch (requestError: unknown) {
-      window.alert(getApiErrorMessage(requestError, 'Không thể lưu môn học.'));
-    }
+      setFormError(getApiErrorMessage(requestError, 'Không thể lưu môn học.'));
+    } finally { setSaving(false); }
   };
 
   const handleDelete = async (subject: Subject) => {
@@ -207,20 +224,21 @@ const AdminSchedulePage = () => {
   return (
     <div>
       <div className="flex-between page-heading">
-        <div><h2>Quản lý lịch học & môn học</h2><p>Tạo lịch thủ công, gán sinh viên hoặc nhập từ file.</p></div>
+        <div><h2>Quản lý lịch học & môn học</h2><p>Tạo lịch thủ công, chọn tuần riêng cho môn hoặc nhập từ file.</p></div>
         <button className="btn-primary btn-fit" disabled={!semesterId} onClick={openAdd}>+ Thêm lịch thủ công</button>
       </div>
       <div className="card glass semester-selector">
         <label htmlFor="schedule-semester">Học kỳ</label>
-        <select id="schedule-semester" className="form-control" value={semesterId} onChange={(event) => setSemesterId(event.target.value ? Number(event.target.value) : '')}>
+        <select id="schedule-semester" disabled={importing} className="form-control" value={semesterId} onChange={(event) => { setImportRows([]); setImportMessage(''); setImportFileName(''); setSemesterId(event.target.value ? Number(event.target.value) : ''); }}>
           <option value="">Chọn học kỳ</option>
           {semesters.map((semester) => <option key={semester.id} value={semester.id}>{semester.semesterName}</option>)}
         </select>
       </div>
+      {selectedSemester && <p className="member-hint schedule-semester-weeks">Học kỳ {selectedSemester.semesterName}: tuần 1–{selectedSemester.totalWeeks}. Tuần học chung: {formatWeekRanges(selectedSemester.weekRanges) || 'chưa cấu hình'}. Môn có thể chọn khoảng tuần riêng khi tạo hoặc sửa lịch.</p>}
       <ImportScheduleCard semesterId={semesterId} rows={importRows} importing={importing} message={importMessage} fileName={importFileName} fileRef={importFileRef} onFileChange={(event) => void handleImportFile(event)} onDownloadTemplate={downloadImportTemplate} onChooseFile={() => importFileRef.current?.click()} onSubmit={() => void submitImport()} />
       {error && <p className="error-text schedule-page-error">{error}</p>}
-      <SubjectsTable subjects={subjects} loading={loading} onEdit={openEdit} onDelete={(subject) => void handleDelete(subject)} />
-      {showModal && <SubjectFormModal editingSubject={editingSubject} form={form} teachers={teachers} selectedStudents={selectedStudents} studentQuery={studentQuery} studentMatches={studentMatches} studentSearchMessage={studentSearchMessage} studentSearchLoading={studentSearchLoading} onClose={() => setShowModal(false)} onSubmit={handleSubmit} onFormChange={updateForm} onStudentQueryChange={(value) => { setStudentQuery(value); setStudentMatches([]); setStudentSearchMessage(''); }} onSearchStudents={() => void searchStudents()} onAddStudent={addStudent} onRemoveStudent={removeStudent} />}
+      <SubjectsTable subjects={subjects} semesterWeekRanges={selectedSemester?.weekRanges} loading={loading} onEdit={openEdit} onDelete={(subject) => void handleDelete(subject)} />
+      {showModal && selectedSemester && <SubjectFormModal semester={selectedSemester} saving={saving} error={formError} editingSubject={editingSubject} form={form} teachers={teachers} selectedStudents={selectedStudents} studentQuery={studentQuery} studentMatches={studentMatches} studentSearchMessage={studentSearchMessage} studentSearchLoading={studentSearchLoading} onClose={() => { if (!saving) setShowModal(false); }} onSubmit={handleSubmit} onFormChange={updateForm} onStudentQueryChange={(value) => { setStudentQuery(value); setStudentMatches([]); setStudentSearchMessage(''); }} onSearchStudents={() => void searchStudents()} onAddStudent={addStudent} onRemoveStudent={removeStudent} />}
     </div>
   );
 };

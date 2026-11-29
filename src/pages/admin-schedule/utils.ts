@@ -1,4 +1,25 @@
-import type { ImportRow, SubjectForm } from './types';
+import type { ImportRow, Semester, SubjectForm } from './types';
+import { dateInput, timeInput } from '../../utils/vietnamDate.ts';
+import { parseWeekRanges } from '../semesters/utils.ts';
+export { dateInput, timeInput };
+
+export const formatWeekRanges = (ranges?: { startWeek: number; endWeek: number }[] | null) =>
+  (ranges || []).map(({ startWeek, endWeek }) => startWeek === endWeek ? String(startWeek) : `${startWeek}-${endWeek}`).join(', ');
+
+export function subjectWeekRangesPayload(text: string, semester: Semester, firstDate: string) {
+  const semesterStart = dateInput(semester.startDate);
+  const semesterEnd = dateInput(semester.endDate);
+  if (!firstDate || firstDate < semesterStart || firstDate > semesterEnd) {
+    throw new Error('Ngày học đầu tiên phải nằm trong khoảng thời gian của học kỳ.');
+  }
+  if (!text.trim()) return null;
+  const ranges = parseWeekRanges(text, semester.totalWeeks);
+  const dayOffset = Math.floor((Date.parse(`${firstDate}T00:00:00Z`) - Date.parse(`${semesterStart}T00:00:00Z`)) / 86400000);
+  if (Math.floor(dayOffset / 7) + 1 !== ranges[0].startWeek) {
+    throw new Error(`Ngày học đầu tiên phải nằm trong tuần ${ranges[0].startWeek} của học kỳ.`);
+  }
+  return ranges;
+}
 
 export const parseCsv = (text: string): ImportRow[] => {
   const firstLine = text.split(/\r?\n/, 1)[0];
@@ -23,6 +44,7 @@ export const parseCsv = (text: string): ImportRow[] => {
     }
   }
 
+  if (quoted) throw new Error('File CSV có dấu ngoặc kép chưa đóng.');
   if (cell || row.length) { row.push(cell); matrix.push(row); }
   const headers = (matrix.shift() || []).map((header) => header.replace(/^\uFEFF/, '').trim());
   const required = ['studentCode', 'subjectCode', 'title', 'classCode', 'startDate', 'startTime', 'endTime'];
@@ -34,18 +56,9 @@ export const parseCsv = (text: string): ImportRow[] => {
     .map((values) => Object.fromEntries(headers.map((header, index) => [header, (values[index] || '').trim()])));
 };
 
-export const dateInput = (value: Date) => {
-  const pad = (number: number) => String(number).padStart(2, '0');
-  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
-};
 
-export const timeInput = (value: string) => {
-  const date = new Date(value);
-  const pad = (number: number) => String(number).padStart(2, '0');
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
-};
 
 export const blankForm = (): SubjectForm => ({
   title: '', subjectCode: '', classCode: '', location: '', session: 'MORNING',
-  startTime: '07:00', endTime: '09:00', startDate: dateInput(new Date()), teacherId: '',
+  startTime: '07:00', endTime: '09:00', startDate: dateInput(new Date()), weekRanges: '', teacherId: '',
 });

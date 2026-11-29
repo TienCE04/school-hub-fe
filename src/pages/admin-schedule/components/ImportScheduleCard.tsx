@@ -26,7 +26,7 @@ const ImportScheduleCard = ({ semesterId, rows, importing, message, fileName, fi
       <span>{fileName || 'Chưa chọn file CSV/TSV'}</span>
       <button type="button" className="btn-primary btn-fit" disabled={!semesterId || rows.length === 0 || importing} onClick={onSubmit}>{importing ? 'Đang nhập…' : `Nhập ${rows.length || ''} dòng`}</button>
     </div>
-    <small className="member-hint import-hint">Cột bắt buộc: studentCode, subjectCode, title, classCode, startDate (YYYY-MM-DD, ngày học đầu tiên), startTime, endTime. Lịch sẽ lặp theo tuần trong học kỳ. Có thể thêm location, session và teacherEmail.</small>
+    <small className="member-hint import-hint">Cột bắt buộc: studentCode, subjectCode, title, classCode, startDate (YYYY-MM-DD, ngày học đầu tiên), startTime, endTime. Lịch nhập dùng tuần học kỳ; có thể sửa từng môn sau khi nhập để chọn tuần riêng. Có thể thêm location, session và teacherEmail.</small>
     {message && <p className="import-message">{message}</p>}
     {rows.length > 0 && <div className="table-container import-preview"><table><thead><tr><th>Mã SV</th><th>Mã môn</th><th>Tên môn</th><th>Lớp</th><th>Ngày</th><th>Giờ</th></tr></thead><tbody>{rows.slice(0, 5).map((row, index) => <tr key={`${row.studentCode}-${row.subjectCode}-${index}`}><td>{row.studentCode}</td><td>{row.subjectCode}</td><td>{row.title}</td><td>{row.classCode}</td><td>{row.startDate}</td><td>{row.startTime}–{row.endTime}</td></tr>)}</tbody></table>{rows.length > 5 && <small>Hiển thị 5/{rows.length} dòng.</small>}</div>}
   </div>

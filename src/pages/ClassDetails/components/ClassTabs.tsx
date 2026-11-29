@@ -7,14 +7,14 @@ interface ClassTabsProps {
 }
 
 const tabs: Array<{ id: ClassDetailsTab; label: string; teacherOnly?: boolean }> = [
-  { id: 'stream', label: 'Stream' },
-  { id: 'classwork', label: 'Classwork' },
-  { id: 'people', label: 'People' },
+  { id: 'attendance', label: 'Điểm danh', teacherOnly: true },
+  { id: 'people', label: 'Thành viên' },
   { id: 'leaveRequests', label: 'Xin nghỉ học', teacherOnly: true },
+  { id: 'stream', label: 'Bảng tin' },
 ];
 
 const ClassTabs = ({ activeTab, isTeacher, onChange }: ClassTabsProps) => (
-  <nav className="tabs-container" aria-label="Class sections">
+  <nav className="tabs-container" role="tablist" aria-label="Các mục quản lý lớp">
     {tabs.filter((tab) => !tab.teacherOnly || isTeacher).map((tab) => (
       <button key={tab.id} className={`tab-btn ${activeTab === tab.id ? 'active' : ''}`} onClick={() => onChange(tab.id)} aria-selected={activeTab === tab.id} role="tab">
         {tab.label}

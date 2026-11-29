@@ -16,6 +16,7 @@ interface AuthContextType {
   token: string | null;
   login: (tokens: AuthTokens, user: AuthUser) => void;
   logout: () => Promise<void>;
+  updateUser: (user: AuthUser) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -41,6 +42,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setSession({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, user: newUser });
   }, []);
 
+  const updateUser = useCallback((user: AuthUser) => {
+    const current = loadAuthSession();
+    if (!current || current.user.id !== user.id) return;
+    localStorage.setItem('user', JSON.stringify(user));
+    setSession({ ...current, user });
+  }, []);
+
   const logout = useCallback(async () => {
     const refreshToken = getRefreshToken();
 
@@ -61,7 +69,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     token: session?.accessToken || null,
     login,
     logout,
-  }), [login, logout, session]);
+    updateUser,
+  }), [login, logout, updateUser, session]);
 
   return (
     <AuthContext.Provider value={value}>

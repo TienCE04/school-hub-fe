@@ -92,6 +92,8 @@ a {
   box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
 }
 
+.semester-end-preview { display: block; }
+
 .btn-primary {
   width: 100%;
   padding: 0.75rem;
@@ -219,7 +221,6 @@ a {
   background: rgba(255, 255, 255, 0.85);
   border-bottom: 1px solid var(--border-color);
   position: sticky;
-
   top: 0;
   z-index: 10;
 }
@@ -861,6 +862,21 @@ tbody tr:hover {
   margin-bottom: 0.85rem;
 }
 
+.schedule-form-grid .schedule-week-ranges-field {
+  grid-column: 1 / -1;
+}
+
+.schedule-week-ranges-field small {
+  display: block;
+  margin-top: 0.4rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.schedule-semester-weeks {
+  margin: -0.4rem 0 1rem;
+}
+
 .schedule-form-grid > button {
   grid-column: 1 / -1;
 }
@@ -1027,3 +1043,15 @@ body:has(.modal-overlay) {
   background: rgba(0, 0, 0, 0.02) !important;
 }
 
+
+
+.plain-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.management-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.management-columns h3 { margin-bottom: 1rem; }
+.overview-stat { display: flex; flex-direction: column; gap: .75rem; transition: border-color .2s; }
+.overview-stat:hover { border-color: var(--primary-color); }
+.overview-stat strong { font-size: 2rem; color: var(--primary-color); }
+.overview-stat span { color: var(--text-muted); font-size: .9rem; }
+.overview-semesters { margin-top: 1.5rem; }
+button:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+@media (max-width: 900px) { .management-columns { grid-template-columns: minmax(0, 1fr); } }

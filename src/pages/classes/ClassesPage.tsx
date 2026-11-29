@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
+import { loadTeacherDirectory } from '../../services/userDirectory';
 import { useAuth } from '../../context/AuthContext';
 import { getApiErrorMessage } from '../../utils/apiError';
 import ClassCard from './components/ClassCard';
@@ -32,6 +33,10 @@ const ClassesPage = () => {
   const [classCode, setClassCode] = useState('');
   const [classDescription, setClassDescription] = useState('');
   const [teacherId, setTeacherId] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [semesterId, setSemesterId] = useState('');
+  const [semesters, setSemesters] = useState<{ id: number; semesterName: string }[]>([]);
 
   const [memberQuery, setMemberQuery] = useState('');
   const [appliedMemberQuery, setAppliedMemberQuery] = useState('');
@@ -71,71 +76,85 @@ const ClassesPage = () => {
   };
 
   useEffect(() => { void fetchClasses(); }, [isAdmin, page]);
+  useEffect(() => {
+    void api.get<{ id: number; semesterName: string; startDate: string }[]>('/schedule')
+      .then(({ data }) => setSemesters([...data].sort((a, b) => b.startDate.localeCompare(a.startDate))))
+      .catch(() => setSemesters([]));
+  }, []);
 
   const loadTeachers = async () => {
     try {
-      const response = await api.get<UsersResponse>('/users', { params: { role: 'TEACHER', limit: 100 } });
-      setTeachers(response.data.users || []);
+      setTeachers(await loadTeacherDirectory());
     } catch (requestError: unknown) {
       window.alert(getApiErrorMessage(requestError, 'Không thể tải danh sách người dùng.'));
     }
   };
 
   const openCreate = () => {
+    setFormError('');
     setClassName('');
     setClassCode('');
     setClassDescription('');
     setTeacherId('');
+    setSemesterId(String(semesters[0]?.id || ''));
     setShowCreate(true);
   };
 
   const openEdit = (classItem: ClassItem) => {
+    setFormError('');
     setEditingClass(classItem);
     setClassName(classItem.name);
     setClassCode(classItem.code);
     setClassDescription(classItem.description || '');
     setTeacherId(String(classItem.members?.find((member) => member.role === 'TEACHER')?.id || ''));
-    void loadTeachers();
+    setSemesterId(String(classItem.semesterId || ''));
+    if (isAdmin) void loadTeachers();
   };
 
-  const updateClassForm = (field: 'name' | 'code' | 'description' | 'teacherId', value: string) => {
+  const updateClassForm = (field: 'name' | 'code' | 'description' | 'teacherId' | 'semesterId', value: string) => {
     if (field === 'name') setClassName(value);
     if (field === 'code') setClassCode(value);
     if (field === 'description') setClassDescription(value);
     if (field === 'teacherId') setTeacherId(value);
+    if (field === 'semesterId') setSemesterId(value);
   };
 
   const handleCreate = async (event: FormEvent) => {
     event.preventDefault();
+    if (saving) return;
+    setSaving(true); setFormError('');
     try {
       await api.post('/classes', {
         name: className.trim(),
         description: classDescription.trim(),
         code: classCode.trim() || undefined,
+        semesterId: Number(semesterId),
       });
       setShowCreate(false);
       await fetchClasses();
     } catch (requestError: unknown) {
-      window.alert(getApiErrorMessage(requestError, 'Không thể tạo lớp.'));
-    }
+      setFormError(getApiErrorMessage(requestError, 'Không thể tạo lớp.'));
+    } finally { setSaving(false); }
   };
 
   const handleEdit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!editingClass) return;
+    if (!editingClass || saving) return;
+    setSaving(true); setFormError('');
 
     try {
       await api.put(`/classes/${editingClass.id}`, {
         name: className.trim(),
         description: classDescription.trim(),
         code: classCode.trim(),
-        teacherId: teacherId ? Number(teacherId) : null,
+        ...(isAdmin ? { teacherId: teacherId ? Number(teacherId) : null } : {}),
+        semesterId: Number(semesterId),
       });
       setEditingClass(null);
       await fetchClasses();
     } catch (requestError: unknown) {
-      window.alert(getApiErrorMessage(requestError, 'Không thể cập nhật lớp.'));
-    }
+      setFormError(getApiErrorMessage(requestError, 'Không thể cập nhật lớp.'));
+    } finally { setSaving(false); }
   };
 
   const handleDelete = async (classItem: ClassItem) => {
@@ -246,6 +265,7 @@ const ClassesPage = () => {
   };
 
   const closeModals = () => {
+    if (saving || savingMemberId !== null) return;
     setShowCreate(false);
     setEditingClass(null);
     setMemberClass(null);
@@ -300,10 +320,10 @@ const ClassesPage = () => {
       </div>
 
       {showCreate && (
-        <ClassFormModal mode="create" className={className} classCode={classCode} description={classDescription} teacherId={teacherId} teachers={teachers} onChange={updateClassForm} onSubmit={handleCreate} onClose={closeModals} />
+        <ClassFormModal isAdmin={isAdmin} saving={saving} error={formError} mode="create" className={className} classCode={classCode} description={classDescription} teacherId={teacherId} semesterId={semesterId} semesters={semesters} teachers={teachers} onChange={updateClassForm} onSubmit={handleCreate} onClose={closeModals} />
       )}
       {editingClass && (
-        <ClassFormModal mode="edit" className={className} classCode={classCode} description={classDescription} teacherId={teacherId} teachers={teachers} onChange={updateClassForm} onSubmit={handleEdit} onClose={closeModals} />
+        <ClassFormModal isAdmin={isAdmin} saving={saving} error={formError} mode="edit" className={className} classCode={classCode} description={classDescription} teacherId={teacherId} semesterId={semesterId} semesters={semesters} teachers={teachers} onChange={updateClassForm} onSubmit={handleEdit} onClose={closeModals} />
       )}
       {memberClass && (
         <MemberManagementModal

@@ -13,7 +13,11 @@ export interface ClassItem {
   name: string;
   description: string | null;
   code: string;
+  semesterId?: number | null;
   membersCount?: number;
+  studentCount?: number;
+  subjectName?: string | null;
+  subjectSessionCount?: number;
   members?: ClassMember[];
   subject?: { title: string; subjectCode: string } | null;
 }

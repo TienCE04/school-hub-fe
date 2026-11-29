@@ -4,11 +4,11 @@ import api from '../../../services/api';
 import { getApiErrorMessage } from '../../../utils/apiError';
 import type { ClassDetailsData, JoinRequest } from '../types';
 
-export type ClassDetailsTab = 'stream' | 'classwork' | 'people' | 'leaveRequests';
+export type ClassDetailsTab = 'attendance' | 'stream' | 'people' | 'leaveRequests';
 
 export const useClassDetails = (classCode?: string) => {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<ClassDetailsTab>('stream');
+  const [activeTab, setActiveTab] = useState<ClassDetailsTab>('attendance');
   const [classDetails, setClassDetails] = useState<ClassDetailsData | null>(null);
   const [rosterRefreshKey, setRosterRefreshKey] = useState(0);
   const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([]);

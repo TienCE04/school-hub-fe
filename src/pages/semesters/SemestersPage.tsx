@@ -5,12 +5,7 @@ import { getApiErrorMessage } from '../../utils/apiError';
 import SemesterFormModal from './components/SemesterFormModal';
 import SemestersTable from './components/SemestersTable';
 import type { Semester, SemesterFormValues } from './types';
-
-const calculateWeeks = (startDate: string, endDate: string) => {
-  const start = new Date(`${startDate}T00:00:00`);
-  const end = new Date(`${endDate}T00:00:00`);
-  return Math.max(1, Math.ceil((end.getTime() - start.getTime() + 24 * 60 * 60 * 1000) / (7 * 24 * 60 * 60 * 1000)));
-};
+import { semesterPayload } from './utils';
 
 const SemestersPage = () => {
   const navigate = useNavigate();
@@ -33,12 +28,19 @@ const SemestersPage = () => {
   useEffect(() => { void fetchSemesters(); }, [fetchSemesters]);
 
   const saveSemester = async (values: SemesterFormValues) => {
-    const totalWeeks = calculateWeeks(values.startDate, values.endDate);
+    const payload = semesterPayload(values);
     try {
-      if (editingSemester) await api.put(`/schedule/semesters/${editingSemester.id}`, { ...values, totalWeeks, weekRanges: [{ startWeek: 1, endWeek: totalWeeks }] });
-      else await api.post('/schedule', { ...values, totalWeeks, weekRanges: [{ startWeek: 1, endWeek: totalWeeks }] });
+      if (editingSemester) await api.put(`/schedule/semesters/${editingSemester.id}`, payload);
+      else await api.post('/schedule', payload);
       setShowForm(false); setEditingSemester(null); await fetchSemesters();
-    } catch (requestError: unknown) { window.alert(getApiErrorMessage(requestError, editingSemester ? 'Không thể cập nhật học kỳ.' : 'Không thể tạo học kỳ.')); }
+    } catch (requestError: unknown) { throw new Error(getApiErrorMessage(requestError, editingSemester ? 'Không thể cập nhật học kỳ.' : 'Không thể tạo học kỳ.'), { cause: requestError }); }
+  };
+
+  const editSemester = async (semester: Semester) => {
+    try {
+      const { data } = await api.get<{ weekRanges: Semester['weekRanges'] }>('/schedule/my', { params: { semesterId: semester.id } });
+      setEditingSemester({ ...semester, weekRanges: data.weekRanges }); setShowForm(true);
+    } catch (requestError) { setError(getApiErrorMessage(requestError, 'Không thể tải cấu hình tuần của học kỳ.')); }
   };
 
   const deleteSemester = async (semester: Semester) => {
@@ -47,7 +49,7 @@ const SemestersPage = () => {
     catch (requestError: unknown) { window.alert(getApiErrorMessage(requestError, 'Không thể xóa học kỳ.')); }
   };
 
-  return <div><div className="flex-between" style={{ marginBottom: '1.5rem', gap: '1rem', flexWrap: 'wrap' }}><div><h2>Quản lý học kỳ</h2><p style={{ color: 'var(--text-muted)' }}>{semesters.length} học kỳ</p></div><button className="btn-primary" onClick={() => { setEditingSemester(null); setShowForm(true); }}>+ Tạo học kỳ</button></div><div className="card glass">{error && <p className="error-text">{error}</p>}{loading ? <p>Đang tải...</p> : <SemestersTable semesters={semesters} onSubjects={(semester) => navigate(`/admin/schedule?semesterId=${semester.id}`)} onEdit={(semester) => { setEditingSemester(semester); setShowForm(true); }} onDelete={(semester) => void deleteSemester(semester)} />}</div>{showForm && <SemesterFormModal semester={editingSemester} onClose={() => { setShowForm(false); setEditingSemester(null); }} onSubmit={saveSemester} />}</div>;
+  return <div><div className="flex-between" style={{ marginBottom: '1.5rem', gap: '1rem', flexWrap: 'wrap' }}><div><h2>Quản lý học kỳ</h2><p style={{ color: 'var(--text-muted)' }}>{semesters.length} học kỳ</p></div><button className="btn-primary" onClick={() => { setEditingSemester(null); setShowForm(true); }}>+ Tạo học kỳ</button></div><div className="card glass">{error && <p className="error-text">{error}</p>}{loading ? <p>Đang tải...</p> : <SemestersTable semesters={semesters} onSubjects={(semester) => navigate(`/admin/schedule?semesterId=${semester.id}`)} onEdit={(semester) => void editSemester(semester)} onDelete={(semester) => void deleteSemester(semester)} />}</div>{showForm && <SemesterFormModal semester={editingSemester} onClose={() => { setShowForm(false); setEditingSemester(null); }} onSubmit={saveSemester} />}</div>;
 };
 
 export default SemestersPage;

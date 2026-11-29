@@ -3,22 +3,30 @@ import type { ClassMember } from '../types';
 
 interface ClassFormModalProps {
   mode: 'create' | 'edit';
+  isAdmin: boolean;
+  saving: boolean;
+  error: string;
   className: string;
   classCode: string;
   description: string;
   teacherId: string;
+  semesterId: string;
+  semesters: { id: number; semesterName: string }[];
   teachers: ClassMember[];
-  onChange: (field: 'name' | 'code' | 'description' | 'teacherId', value: string) => void;
+  onChange: (field: 'name' | 'code' | 'description' | 'teacherId' | 'semesterId', value: string) => void;
   onSubmit: (event: FormEvent) => void;
   onClose: () => void;
 }
 
 const ClassFormModal = ({
   mode,
+  isAdmin, saving, error,
   className,
   classCode,
   description,
   teacherId,
+  semesterId,
+  semesters,
   teachers,
   onChange,
   onSubmit,
@@ -29,9 +37,16 @@ const ClassFormModal = ({
   return (
     <div className="modal-overlay">
       <div className="modal-content glass">
-        <button className="modal-close" type="button" onClick={onClose} aria-label="Đóng">✕</button>
+        <button className="modal-close" type="button" onClick={onClose} disabled={saving} aria-label="Đóng">✕</button>
         <h3>{isEdit ? 'Sửa lớp' : 'Tạo lớp mới'}</h3>
         <form onSubmit={onSubmit}>
+          <div className="form-group">
+            <label htmlFor="class-semester">Học kỳ</label>
+            <select id="class-semester" className="form-control" value={semesterId} onChange={(event) => onChange('semesterId', event.target.value)} required>
+              <option value="">Chọn học kỳ</option>
+              {semesters.map((semester) => <option key={semester.id} value={semester.id}>{semester.semesterName}</option>)}
+            </select>
+          </div>
           <div className="form-group">
             <label htmlFor="class-name">Tên lớp</label>
             <input id="class-name" className="form-control" value={className} onChange={(event) => onChange('name', event.target.value)} required />
@@ -44,7 +59,7 @@ const ClassFormModal = ({
             <label htmlFor="class-description">Mô tả</label>
             <textarea id="class-description" className="form-control" value={description} onChange={(event) => onChange('description', event.target.value)} rows={3} />
           </div>
-          {isEdit && (
+          {isEdit && isAdmin && (
             <div className="form-group">
               <label htmlFor="class-teacher">Giảng viên phụ trách</label>
               <select id="class-teacher" className="form-control" value={teacherId} onChange={(event) => onChange('teacherId', event.target.value)}>
@@ -55,7 +70,8 @@ const ClassFormModal = ({
               </select>
             </div>
           )}
-          <button className="btn-primary" type="submit">{isEdit ? 'Lưu thay đổi' : 'Tạo lớp'}</button>
+          <p className="error-text" role="alert">{error}</p>
+          <button className="btn-primary" disabled={saving} type="submit">{saving ? 'Đang lưu...' : isEdit ? 'Lưu thay đổi' : 'Tạo lớp'}</button>
         </form>
       </div>
     </div>

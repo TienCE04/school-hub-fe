@@ -17,12 +17,11 @@ type RetryableRequestConfig = InternalAxiosRequestConfig & {
   _retry?: boolean;
 };
 
-const api = axios.create({
-  baseURL: '/api', // Using proxy from vite.config.ts
-});
+const baseURL = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || '/api';
+const api = axios.create({ baseURL });
 
 const refreshClient = axios.create({
-  baseURL: '/api',
+  baseURL,
 });
 
 let refreshPromise: Promise<string> | null = null;

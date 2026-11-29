@@ -3,6 +3,10 @@ export type Session = 'MORNING' | 'AFTERNOON' | 'EVENING';
 export interface Semester {
   id: number;
   semesterName: string;
+  startDate: string;
+  endDate: string;
+  totalWeeks: number;
+  weekRanges?: { startWeek: number; endWeek: number }[];
 }
 
 export interface User {
@@ -23,6 +27,7 @@ export interface Subject {
   endTime: string;
   startDate: string;
   session: Session;
+  weekRanges?: { startWeek: number; endWeek: number }[] | null;
   teacher: User | null;
   students: User[];
   class?: { id: number; name: string; code: string } | null;
@@ -37,6 +42,7 @@ export interface SubjectForm {
   startTime: string;
   endTime: string;
   startDate: string;
+  weekRanges: string;
   teacherId: string;
 }
 

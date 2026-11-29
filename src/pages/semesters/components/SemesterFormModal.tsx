@@ -1,25 +1,49 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
+import { dateInput } from '../../../utils/vietnamDate';
+import { calculateSemesterEndDate, semesterPayload } from '../utils';
 import type { Semester, SemesterFormValues } from '../types';
 
-interface SemesterFormModalProps { semester: Semester | null; onClose: () => void; onSubmit: (values: SemesterFormValues) => Promise<void>; }
+interface Props { semester: Semester | null; onClose: () => void; onSubmit: (values: SemesterFormValues) => Promise<void>; }
 
-const toDateInput = (value: string) => value ? value.slice(0, 10) : '';
-
-const SemesterFormModal = ({ semester, onClose, onSubmit }: SemesterFormModalProps) => {
-  const [semesterName, setSemesterName] = useState(semester?.semesterName ?? '');
-  const [startDate, setStartDate] = useState(toDateInput(semester?.startDate ?? ''));
-  const [endDate, setEndDate] = useState(toDateInput(semester?.endDate ?? ''));
+const SemesterFormModal = ({ semester, onClose, onSubmit }: Props) => {
+  const [values, setValues] = useState<SemesterFormValues>({
+    semesterName: semester?.semesterName || '', startDate: dateInput(semester?.startDate || ''),
+    totalWeeks: semester?.totalWeeks || 1,
+    weekRanges: (semester?.weekRanges || [{ startWeek: 1, endWeek: semester?.totalWeeks || 1 }])
+      .map((range) => `${range.startWeek}-${range.endWeek}`).join(', '),
+  });
   const [saving, setSaving] = useState(false);
-
-  const handleSubmit = async (event: React.FormEvent) => {
+  const [error, setError] = useState('');
+  const change = (field: keyof SemesterFormValues, value: string | number) => setValues((current) => {
+    if (field !== 'totalWeeks') return { ...current, [field]: value };
+    const totalWeeks = Number(value);
+    const followsFullRange = current.weekRanges.trim() === `1-${current.totalWeeks}`;
+    return { ...current, totalWeeks, weekRanges: followsFullRange ? `1-${totalWeeks}` : current.weekRanges };
+  });
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!startDate || !endDate || endDate < startDate) { window.alert('Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.'); return; }
-    setSaving(true);
-    try { await onSubmit({ semesterName: semesterName.trim(), startDate, endDate }); } finally { setSaving(false); }
+    if (saving) return;
+    setError(''); setSaving(true);
+    try { semesterPayload(values); await onSubmit(values); }
+    catch (error) { setError(error instanceof Error ? error.message : 'Không thể lưu học kỳ.'); }
+    finally { setSaving(false); }
   };
-
-  return <div className="modal-overlay"><div className="modal-content glass"><button className="modal-close" aria-label="Close" onClick={onClose}><X size={18} /></button><h3>{semester ? 'Sửa học kỳ' : 'Tạo học kỳ'}</h3><form onSubmit={handleSubmit}><div className="form-group"><label>Tên học kỳ</label><input className="form-control" value={semesterName} onChange={(event) => setSemesterName(event.target.value)} placeholder="Ví dụ: 2026.1" required /></div><div className="form-group"><label>Ngày bắt đầu</label><input type="date" className="form-control" value={startDate} onChange={(event) => setStartDate(event.target.value)} required /></div><div className="form-group"><label>Ngày kết thúc</label><input type="date" className="form-control" value={endDate} onChange={(event) => setEndDate(event.target.value)} required /></div><button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Đang lưu...' : semester ? 'Lưu thay đổi' : 'Tạo học kỳ'}</button></form></div></div>;
+  let endDay = '';
+  try { if (values.startDate) endDay = calculateSemesterEndDate(values.startDate, values.totalWeeks); }
+  catch { /* Show the form error on submit. */ }
+  return <div className="modal-overlay"><div className="modal-content glass" role="dialog" aria-modal="true" aria-labelledby="semester-title">
+    <button className="modal-close" aria-label="Đóng" disabled={saving} onClick={onClose}><X size={18} /></button>
+    <h3 id="semester-title">{semester ? 'Sửa học kỳ' : 'Tạo học kỳ'}</h3>
+    <form onSubmit={submit}>
+      <div className="form-group"><label htmlFor="semester-name">Tên học kỳ</label><input id="semester-name" className="form-control" value={values.semesterName} onChange={(event) => change('semesterName', event.target.value)} placeholder="Ví dụ: 2026.1" required /></div>
+      <div className="form-group"><label htmlFor="semester-start">Ngày bắt đầu</label><input id="semester-start" type="date" className="form-control" value={values.startDate} onChange={(event) => change('startDate', event.target.value)} required /></div>
+      <div className="form-group"><label htmlFor="semester-weeks">Tổng số tuần</label><input id="semester-weeks" type="number" min={1} step={1} className="form-control" value={values.totalWeeks} onChange={(event) => change('totalWeeks', Number(event.target.value))} required /></div>
+      <div className="form-group"><label>Ngày kết thúc (tự tính)</label><output className="form-control semester-end-preview" aria-live="polite">{endDay ? `Chủ nhật, ${endDay.split('-').reverse().join('/')}` : 'Chọn ngày bắt đầu và số tuần'}</output><small>Tính đủ số tuần từ ngày bắt đầu, rồi kết thúc vào Chủ nhật lúc 23:59 theo giờ Việt Nam.</small></div>
+      <div className="form-group"><label htmlFor="semester-ranges">Các tuần học</label><input id="semester-ranges" className="form-control" value={values.weekRanges} onChange={(event) => change('weekRanges', event.target.value)} placeholder="1-7, 9-14" required /><small>Ví dụ 1-7, 9-14: nghỉ tuần 8. Ngày giờ tính theo Việt Nam.</small></div>
+      {error && <p className="error-text" role="alert">{error}</p>}
+      <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Đang lưu...' : semester ? 'Lưu thay đổi' : 'Tạo học kỳ'}</button>
+    </form>
+  </div></div>;
 };
-
 export default SemesterFormModal;
