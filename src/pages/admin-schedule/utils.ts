@@ -1,7 +1,8 @@
-import type { ImportRow, Semester, SubjectForm } from './types';
+import type { Semester, SubjectForm } from './types';
 import { dateInput, timeInput } from '../../utils/vietnamDate.ts';
 import { parseWeekRanges } from '../semesters/utils.ts';
 export { dateInput, timeInput };
+export { parseCsv } from './importSchedule.ts';
 
 export const formatWeekRanges = (ranges?: { startWeek: number; endWeek: number }[] | null) =>
   (ranges || []).map(({ startWeek, endWeek }) => startWeek === endWeek ? String(startWeek) : `${startWeek}-${endWeek}`).join(', ');
@@ -20,43 +21,6 @@ export function subjectWeekRangesPayload(text: string, semester: Semester, first
   }
   return ranges;
 }
-
-export const parseCsv = (text: string): ImportRow[] => {
-  const firstLine = text.split(/\r?\n/, 1)[0];
-  const delimiter = (firstLine.match(/\t/g) || []).length > (firstLine.match(/,/g) || []).length ? '\t' : ',';
-  const matrix: string[][] = [];
-  let row: string[] = [];
-  let cell = '';
-  let quoted = false;
-
-  for (let index = 0; index < text.length; index += 1) {
-    const char = text[index];
-    if (char === '"') {
-      if (quoted && text[index + 1] === '"') { cell += '"'; index += 1; }
-      else quoted = !quoted;
-    } else if (char === delimiter && !quoted) {
-      row.push(cell); cell = '';
-    } else if ((char === '\n' || char === '\r') && !quoted) {
-      if (char === '\r' && text[index + 1] === '\n') index += 1;
-      row.push(cell); matrix.push(row); row = []; cell = '';
-    } else {
-      cell += char;
-    }
-  }
-
-  if (quoted) throw new Error('File CSV có dấu ngoặc kép chưa đóng.');
-  if (cell || row.length) { row.push(cell); matrix.push(row); }
-  const headers = (matrix.shift() || []).map((header) => header.replace(/^\uFEFF/, '').trim());
-  const required = ['studentCode', 'subjectCode', 'title', 'classCode', 'startDate', 'startTime', 'endTime'];
-  const missing = required.filter((header) => !headers.includes(header));
-  if (missing.length) throw new Error(`Thiếu cột bắt buộc: ${missing.join(', ')}`);
-
-  return matrix
-    .filter((values) => values.some((value) => value.trim()))
-    .map((values) => Object.fromEntries(headers.map((header, index) => [header, (values[index] || '').trim()])));
-};
-
-
 
 export const blankForm = (): SubjectForm => ({
   title: '', subjectCode: '', classCode: '', location: '', session: 'MORNING',

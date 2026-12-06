@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { dateInput, timeInput, vietnamDateTime } from '../src/utils/vietnamDate.ts';
 import { calculateSemesterEndDate, semesterPayload } from '../src/pages/semesters/utils.ts';
 import { parseCsv } from '../src/pages/admin-schedule/utils.ts';
+import { buildScheduleImportTemplate, validateScheduleImport } from '../src/pages/admin-schedule/importSchedule.ts';
 import { scheduledClassPayload } from '../src/pages/schedule/utils.ts';
 import { subjectWeekRangesPayload } from '../src/pages/admin-schedule/utils.ts';
 import { buildLessonPlan, calendarMonthDays, currentTeachingWeek, formatWeekList, shiftCalendarDate, teachingWeeks } from '../src/pages/schedule/lessonPlan.ts';
@@ -36,6 +37,134 @@ test('CSV import handles BOM, quoted commas, newlines and rejects broken quoting
   assert.equal(rows[0].studentCode, 'SV001');
   assert.throws(() => parseCsv(header + 'SV001,IT101,"unclosed'), /chưa đóng/);
   assert.throws(() => parseCsv('name,email\nA,a@example.test'), /Thiếu cột/);
+});
+
+const importSemester = {
+  id: 1, semesterName: '2026.1', startDate: '2026-10-30T17:00:00Z',
+  endDate: '2027-02-08T16:59:59Z', totalWeeks: 14, weekRanges: [{ startWeek: 1, endWeek: 14 }],
+};
+const importStudent = { id: 11, name: 'Sinh viên A', email: 'student@example.test', role: 'STUDENT', studentCode: '00123456' };
+const importTeacher = { id: 7, name: 'Giảng viên A', email: 'teacher@example.test', role: 'TEACHER' };
+const importRow = {
+  studentCode: '00123456', subjectCode: 'IT101', title: 'Lập trình, "cơ bản"\nNhóm A', classCode: '123456',
+  location: 'A;101', session: 'MORNING', startDate: '2026-11-02', startTime: '07:00', endTime: '09:00', teacherEmail: 'teacher@example.test',
+};
+const importSubject = {
+  id: 2, title: importRow.title, subjectCode: 'IT101', classCode: '123456', location: 'A;101', session: 'MORNING',
+  startDate: '2026-11-01T17:00:00Z', startTime: '2026-11-02T00:00:00Z', endTime: '2026-11-02T02:00:00Z',
+  teacher: importTeacher, students: [importStudent, { ...importStudent, id: 12, studentCode: '00987654' }],
+};
+
+test('CSV accepts Excel semicolons, TSV and case variations without changing student codes', () => {
+  for (const delimiter of [';', '\t', ',']) {
+    const header = ['StudentCode', 'subjectCode', 'title', 'classCode', 'startDate', 'startTime', 'endTime'].join(delimiter);
+    const line = ['00123456', 'IT101', '"Môn; học, phần"', '123456', '2026-11-02', '07:00', '09:00'].join(delimiter);
+    const rows = parseCsv(`\uFEFF${header}\r\n${line}\r\n`);
+    assert.equal(rows[0].studentCode, '00123456');
+    assert.equal(rows[0].title, 'Môn; học, phần');
+  }
+});
+
+test('CSV rejects duplicate or unsupported columns and malformed rows instead of silently dropping data', () => {
+  const header = 'studentCode,subjectCode,title,classCode,startDate,startTime,endTime';
+  const row = '00123456,IT101,Môn học,123456,2026-11-02,07:00,09:00';
+  assert.throws(() => parseCsv(`${header},StudentCode\n${row},00987654`), /trùng/);
+  assert.throws(() => parseCsv(`${header},weekRanges\n${row},1-14`), /chưa được hỗ trợ/);
+  assert.throws(() => parseCsv(`${header}\n${row},extra`), /Dòng 2.*8 ô/);
+  assert.throws(() => parseCsv(`${header}\n00123456,IT101,"Môn"extra,123456,2026-11-02,07:00,09:00`), /ký tự thừa/);
+});
+
+test('downloaded template uses actual semester schedules and students and round-trips quoted Vietnamese fields', () => {
+  const wrongSemester = { ...importSubject, startDate: '2026-09-06T17:00:00Z' };
+  const template = buildScheduleImportTemplate(importSemester, [wrongSemester, importSubject]);
+  assert.equal(template.exampleRows.length, 2);
+  assert.ok(template.content.startsWith('\uFEFFstudentCode,'));
+  const parsed = parseCsv(template.content);
+  assert.equal(parsed[0].studentCode, '00123456');
+  assert.equal(parsed[0].teacherEmail, importTeacher.email);
+  assert.equal(parsed[0].title, importRow.title);
+  assert.equal(parsed[0].location, 'A;101');
+  assert.equal(parsed[0].startDate, '2026-11-02');
+  const checked = validateScheduleImport(parsed, importSemester, { subjects: [importSubject], teachers: [importTeacher] });
+  assert.deepEqual(checked.errors, []);
+  assert.equal(checked.scheduleCount, 1);
+});
+
+test('empty semester produces headers only instead of fake student codes and emails', () => {
+  for (const subjects of [[], [{ ...importSubject, students: [] }]]) {
+    const template = buildScheduleImportTemplate(importSemester, subjects);
+    assert.deepEqual(template.exampleRows, []);
+    assert.deepEqual(parseCsv(template.content), []);
+    assert.ok(!template.content.includes('SV001'));
+    assert.ok(!template.content.includes('teacher@example.edu.vn'));
+  }
+});
+
+test('legacy schedules export and reimport the same Vietnamese date and clock times without timestamp-anchor conflicts', () => {
+  const legacy = { ...importSubject, startDate: '2026-11-02T10:00:00Z', startTime: '1970-01-01T00:00:00Z', endTime: '1970-01-01T02:00:00Z' };
+  const rows = parseCsv(buildScheduleImportTemplate(importSemester, [legacy]).content);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].startDate, '2026-11-02');
+  assert.equal(rows[0].startTime, '07:00');
+  assert.equal(rows[0].endTime, '09:00');
+  assert.deepEqual(validateScheduleImport(rows, importSemester, { subjects: [legacy] }).errors, []);
+});
+
+test('import validation catches impossible dates, semester boundaries, bad clocks and unknown teachers by row', () => {
+  const examples = [
+    [{ startDate: '2026-11-31' }, /ngày có thật/],
+    [{ startDate: '2026-09-07' }, /nằm trong học kỳ/],
+    [{ startDate: '2027-02-09' }, /nằm trong học kỳ/],
+    [{ startDate: '02/11/2026' }, /YYYY-MM-DD/],
+    [{ startTime: '24:00' }, /HH:mm/],
+    [{ endTime: '07:00' }, /phải sau/],
+    [{ session: 'invalid' }, /session/],
+    [{ teacherEmail: 'unknown@example.test' }, /Không tìm thấy giảng viên/],
+    [{ teacherEmail: 'not an email' }, /định dạng email/],
+  ];
+  for (const [changes, message] of examples) {
+    const result = validateScheduleImport([{ ...importRow, ...changes }], importSemester, { teachers: [importTeacher] });
+    assert.ok(result.errors.some((issue) => issue.row === 2 && message.test(issue.message)), JSON.stringify(changes));
+  }
+  for (const startDate of ['2026-10-31', '2027-02-08']) {
+    assert.deepEqual(validateScheduleImport([{ ...importRow, startDate }], importSemester).errors, []);
+  }
+});
+
+test('import normalization matches backend defaults and preserves both students in one schedule', () => {
+  const result = validateScheduleImport([
+    { ...importRow, session: '', location: '', teacherEmail: 'TEACHER@EXAMPLE.TEST' },
+    { ...importRow, studentCode: '00987654', session: 'sáng', location: '', startTime: '07:00:00', endTime: '09:00:00' },
+  ], importSemester, { teachers: [importTeacher] });
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.scheduleCount, 1);
+  assert.equal(result.rows[0].session, 'MORNING');
+  assert.equal(result.rows[0].location, 'Chưa có phòng');
+  assert.equal(result.rows[0].teacherEmail, 'teacher@example.test');
+  assert.deepEqual(result.rows.map((row) => row.studentCode), ['00123456', '00987654']);
+});
+
+test('import explains conflicting class slots and metadata while accepting exact reimports with additive rosters', () => {
+  const context = { subjects: [importSubject] };
+  const reimport = validateScheduleImport([importRow, importRow], importSemester, context);
+  assert.deepEqual(reimport.errors, []);
+  assert.ok(reimport.warnings.some((warning) => /vẫn được giữ lại/.test(warning)));
+  assert.ok(reimport.warnings.some((warning) => /dòng lặp/.test(warning)));
+  const changedSlot = validateScheduleImport([{ ...importRow, startTime: '08:00' }], importSemester, context);
+  assert.ok(changedSlot.errors.some((issue) => /đã có lịch khác/.test(issue.message)));
+  const twoSlots = validateScheduleImport([importRow, { ...importRow, startDate: '2026-11-03' }], importSemester);
+  assert.ok(twoSlots.errors.some((issue) => issue.row === 3 && /nhiều môn\/ngày\/khung giờ/.test(issue.message)));
+  const differentTeacher = validateScheduleImport([importRow, { ...importRow, teacherEmail: '' }], importSemester);
+  assert.ok(differentTeacher.errors.some((issue) => issue.row === 3 && /khác dòng 2/.test(issue.message)));
+});
+
+test('import validation blocks empty files and oversized batches, and reports unassigned teachers', () => {
+  assert.ok(validateScheduleImport([], importSemester).errors.some((issue) => issue.row === 0));
+  assert.match(validateScheduleImport(Array.from({ length: 2001 }, () => importRow), importSemester).errors[0].message, /2.000/);
+  const optional = validateScheduleImport([{ ...importRow, teacherEmail: '', session: '', startTime: '18:00', endTime: '20:00' }], importSemester);
+  assert.deepEqual(optional.errors, []);
+  assert.equal(optional.rows[0].session, 'EVENING');
+  assert.ok(optional.warnings.some((warning) => /chưa gán giảng viên/.test(warning)));
 });
 
 test('teacher class creation sends the semester and exact subject class code required by the backend', () => {

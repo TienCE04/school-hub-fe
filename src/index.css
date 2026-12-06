@@ -358,6 +358,61 @@ a {
   margin-top: 1rem;
 }
 
+.import-template-info {
+  padding: 1rem;
+  margin-top: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--background-dark);
+}
+
+.import-template-info p {
+  margin: 0.4rem 0 0;
+  color: var(--text-muted);
+}
+
+.import-guide {
+  margin-top: 1rem;
+  color: var(--text-muted);
+}
+
+.import-guide summary {
+  cursor: pointer;
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.import-guide ul,
+.import-issues ul {
+  padding-left: 1.3rem;
+  margin-top: 0.65rem;
+}
+
+.import-guide li,
+.import-issues li {
+  margin-top: 0.45rem;
+  overflow-wrap: anywhere;
+}
+
+.import-issues {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid #ef444466;
+  border-radius: 12px;
+  color: #b91c1c;
+  background: #ef44440d;
+}
+
+.import-invalid-row {
+  background: #ef44440d;
+}
+
+.import-pagination {
+  margin-top: 0.75rem;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
 .table-heading {
   margin-bottom: 1rem;
 }
