@@ -6,6 +6,8 @@ import type { Role } from './types/auth';
 
 const Layout = lazy(() => import('./components/Layout'));
 const Login = lazy(() => import('./pages/Login'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPasswordPage'));
+const ResetPassword = lazy(() => import('./pages/ResetPasswordPage'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Semesters = lazy(() => import('./pages/semesters/SemestersPage'));
 const Users = lazy(() => import('./pages/users/UsersPage'));
@@ -46,6 +48,8 @@ const AppRoutes = () => {
     <Suspense fallback={<RouteLoading />}>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/" element={<RequireAuth><Layout /></RequireAuth>}>
           <Route index element={<Dashboard />} />
           <Route path="account" element={<Account />} />

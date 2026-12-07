@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { getApiErrorMessage } from '../utils/apiError';
@@ -74,6 +74,7 @@ const Login = () => {
           <button type="submit" className="btn-primary" disabled={loading} style={{ marginTop: '1rem' }}>
             {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
           </button>
+          <Link className="auth-link" to="/forgot-password">Quên mật khẩu?</Link>
         </form>
       </div>
     </div>

@@ -63,6 +63,17 @@ a {
   -webkit-text-fill-color: transparent;
 }
 
+.auth-link {
+  display: inline-block;
+  margin-top: 1rem;
+  color: var(--primary-color);
+  font-weight: 600;
+}
+
+.auth-link:hover {
+  text-decoration: underline;
+}
+
 .form-group {
   margin-bottom: 1.5rem;
   text-align: left;

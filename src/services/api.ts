@@ -29,7 +29,9 @@ let refreshPromise: Promise<string> | null = null;
 const isAuthRequest = (url?: string) =>
   url?.includes('/auth/login') ||
   url?.includes('/auth/refresh') ||
-  url?.includes('/auth/logout');
+  url?.includes('/auth/logout') ||
+  url?.includes('/auth/forgot-password') ||
+  url?.includes('/auth/reset-password');
 
 const clearExpiredSession = () => {
   clearAuthSession();
