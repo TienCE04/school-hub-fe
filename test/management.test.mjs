@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dateInput, timeInput, vietnamDateTime } from '../src/utils/vietnamDate.ts';
-import { calculateSemesterEndDate, semesterPayload } from '../src/pages/semesters/utils.ts';
-import { parseCsv } from '../src/pages/admin-schedule/utils.ts';
-import { buildScheduleImportTemplate, validateScheduleImport } from '../src/pages/admin-schedule/importSchedule.ts';
-import { scheduledClassPayload } from '../src/pages/schedule/utils.ts';
-import { subjectWeekRangesPayload } from '../src/pages/admin-schedule/utils.ts';
-import { buildLessonPlan, calendarMonthDays, currentTeachingWeek, formatWeekList, shiftCalendarDate, teachingWeeks } from '../src/pages/schedule/lessonPlan.ts';
-import { statusUpdatePayload } from '../src/pages/ClassDetails/attendance/utils.ts';
+import { dateInput, timeInput, vietnamDateTime } from '../src/shared/utils/vietnamDate.ts';
+import { calculateSemesterEndDate, semesterPayload } from '../src/features/semesters/utils.ts';
+import { parseCsv, subjectWeekRangesPayload } from '../src/features/admin-schedule/utils.ts';
+import { buildScheduleImportTemplate, validateScheduleImport } from '../src/features/admin-schedule/importSchedule.ts';
+import { scheduledClassPayload } from '../src/features/schedule/utils.ts';
+import { buildLessonPlan, calendarMonthDays, currentTeachingWeek, formatWeekList, shiftCalendarDate, teachingWeeks } from '../src/features/schedule/lessonPlan.ts';
+import { statusUpdatePayload } from '../src/features/class-details/utils/attendanceUtils.ts';
 
 test('Vietnam dates round-trip UTC timestamps without shifting the semester day', () => {
   assert.equal(dateInput('2026-10-31T17:00:00Z'), '2026-11-01');
