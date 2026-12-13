@@ -60,6 +60,7 @@ const ClassFormModal = ({
               className="form-control"
               value={semesterId}
               onChange={(event) => onChange('semesterId', event.target.value)}
+              disabled={isEdit || saving}
               required
             >
               <option value="">Chọn học kỳ</option>
@@ -89,6 +90,7 @@ const ClassFormModal = ({
               className="form-control"
               value={classCode}
               onChange={(event) => onChange('code', event.target.value)}
+              disabled={isEdit || saving}
               required={isEdit}
             />
           </div>

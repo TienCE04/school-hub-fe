@@ -6,9 +6,6 @@ import ClassTabs from '../components/ClassTabs';
 import AttendanceTab from '../components/attendance/AttendanceTab';
 import { useClassDetails } from '../hooks/useClassDetails';
 
-const LeaveRequestsTab = lazy(
-  () => import('../components/leave/LeaveRequestsTab'),
-);
 const PeopleTab = lazy(() => import('../components/PeopleTab'));
 const StreamTab = lazy(() => import('../components/stream/StreamTab'));
 
@@ -69,7 +66,12 @@ const ClassDetailsPage = () => {
       />
       <Suspense fallback={<TabFallback />}>
         {activeTab === 'attendance' && isTeacher && (
-          <AttendanceTab key={classDetails.id} classId={Number(classDetails.id)} />
+          <AttendanceTab
+            key={classDetails.id}
+            classId={Number(classDetails.id)}
+            classCode={classCode}
+            className={classDetails.name}
+          />
         )}
         {activeTab === 'stream' && (
           <StreamTab
@@ -88,9 +90,6 @@ const ClassDetailsPage = () => {
             isTeacher={isTeacher}
             handleJoinRequestAction={handleJoinRequestAction}
           />
-        )}
-        {activeTab === 'leaveRequests' && isTeacher && (
-          <LeaveRequestsTab classId={classDetails.id} />
         )}
       </Suspense>
     </div>

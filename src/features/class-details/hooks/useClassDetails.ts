@@ -7,8 +7,7 @@ import type { ClassDetailsData, JoinRequest } from '../types/classDetails';
 export type ClassDetailsTab =
   | 'attendance'
   | 'stream'
-  | 'people'
-  | 'leaveRequests';
+  | 'people';
 
 export const useClassDetails = (classCode?: string) => {
   const { user } = useAuth();

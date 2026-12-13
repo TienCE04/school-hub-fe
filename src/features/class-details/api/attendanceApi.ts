@@ -49,6 +49,25 @@ export const attendanceApi = {
     return data;
   },
 
+  getAllSessionRecords: async (sessionId: number) => {
+    const allRecords = [];
+    let page = 1;
+
+    while (true) {
+      const response = await attendanceApi.getSessionRecords(sessionId, {
+        page,
+        limit: 100,
+      });
+      allRecords.push(...response.records);
+      if (page >= Math.max(1, response.totalPages)) {
+        break;
+      }
+      page += 1;
+    }
+
+    return allRecords;
+  },
+
   updateRecordStatus: async (recordId: number, payload: UpdateStatusPayload) => {
     await httpClient.patch(`/attendance/records/${recordId}/status`, payload);
   },

@@ -19,6 +19,7 @@ export interface UpdatePostPayload {
   title: string;
   content: string;
   dueDate?: string;
+  attachments?: Attachment[];
 }
 
 export const classDetailsApi = {
@@ -72,7 +73,7 @@ export const classDetailsApi = {
 
   uploadMedia: async (files: File[]) => {
     const formData = new FormData();
-    files.forEach((file) => formData.append('file', file));
+    files.forEach((file) => formData.append('files', file));
     const { data } = await httpClient.post<Attachment[]>('/media/upload', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });

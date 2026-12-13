@@ -1,13 +1,20 @@
 import { useMemo, useState } from 'react';
-import { CheckCheck, ClipboardCheck, Pencil, RefreshCw } from 'lucide-react';
+import { CheckCheck, ClipboardCheck, Download, Pencil, RefreshCw } from 'lucide-react';
+import { getApiErrorMessage } from '../../../../shared/api/apiError';
 import Pagination from '../../../../shared/components/Pagination';
 import { formatDate, formatTime } from '../../../../shared/utils/vietnamDate';
+import { downloadXlsx } from '../../../../shared/utils/xlsxExport';
+import { attendanceApi } from '../../api/attendanceApi';
 import { useClassAttendance } from '../../hooks/useClassAttendance';
 import type {
   AttendanceRecord,
   AttendanceStatus,
   StudentStats,
 } from '../../types/attendance';
+import {
+  attendanceExportFilename,
+  buildAttendanceExportSheets,
+} from '../../utils/attendanceExport';
 import {
   searchKey,
   sessionLabels,
@@ -19,13 +26,20 @@ import StudentHistoryModal from './StudentHistoryModal';
 
 const STATUS_KEYS = Object.keys(statusLabels) as AttendanceStatus[];
 
-const AttendanceTab = ({ classId }: { classId: number }) => {
+interface AttendanceTabProps {
+  classId: number;
+  classCode: string;
+  className: string;
+}
+
+const AttendanceTab = ({ classId, classCode, className }: AttendanceTabProps) => {
   const data = useClassAttendance(classId);
   const [view, setView] = useState<'sessions' | 'students'>('sessions');
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<AttendanceRecord | null>(null);
   const [history, setHistory] = useState<StudentStats | null>(null);
   const [notice, setNotice] = useState('');
+  const [exporting, setExporting] = useState(false);
 
   const selected = useMemo(
     () => data.sessions.find((session) => session.sessionId === data.sessionId),
@@ -46,6 +60,34 @@ const AttendanceTab = ({ classId }: { classId: number }) => {
       ),
     );
   }, [data.stats.students, query]);
+
+  const handleExportExcel = async () => {
+    if (exporting) return;
+    setExporting(true);
+    setNotice('');
+    try {
+      const selectedSessionRecords =
+        selected && selected.canManage !== false
+          ? await attendanceApi.getAllSessionRecords(selected.sessionId)
+          : undefined;
+      const sheets = buildAttendanceExportSheets({
+        classCode,
+        className,
+        sessions: data.sessions,
+        students: data.stats.students,
+        selectedSession: selected && selected.canManage !== false ? selected : null,
+        selectedSessionRecords,
+      });
+      downloadXlsx(attendanceExportFilename(classCode), sheets);
+      setNotice('Đã xuất file Excel điểm danh.');
+    } catch (requestError) {
+      window.alert(
+        getApiErrorMessage(requestError, 'Không thể xuất file Excel điểm danh.'),
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
 
   if (data.loading && !data.sessions.length && !data.stats.students.length) {
     return (
@@ -75,13 +117,26 @@ const AttendanceTab = ({ classId }: { classId: number }) => {
           <h3>Điểm danh &amp; chuyên cần</h3>
           <p className="member-hint">Theo từng phiên học và từng sinh viên.</p>
         </div>
-        <button
-          className="btn-secondary icon-button"
-          disabled={data.loading}
-          onClick={data.reload}
-        >
-          <RefreshCw size={16} /> Làm mới
-        </button>
+        <div className="button-row">
+          <button
+            className="btn-primary icon-button"
+            disabled={
+              data.loading ||
+              exporting ||
+              (!data.sessions.length && !data.stats.students.length)
+            }
+            onClick={() => void handleExportExcel()}
+          >
+            <Download size={16} /> {exporting ? 'Đang xuất...' : 'Xuất Excel'}
+          </button>
+          <button
+            className="btn-secondary icon-button"
+            disabled={data.loading || exporting}
+            onClick={data.reload}
+          >
+            <RefreshCw size={16} /> Làm mới
+          </button>
+        </div>
       </div>
 
       {notice && (

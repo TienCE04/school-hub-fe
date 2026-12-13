@@ -7,6 +7,8 @@ import { buildScheduleImportTemplate, validateScheduleImport } from '../src/feat
 import { scheduledClassPayload } from '../src/features/schedule/utils.ts';
 import { buildLessonPlan, calendarMonthDays, currentTeachingWeek, formatWeekList, shiftCalendarDate, teachingWeeks } from '../src/features/schedule/lessonPlan.ts';
 import { statusUpdatePayload } from '../src/features/class-details/utils/attendanceUtils.ts';
+import { attendanceExportFilename, buildAttendanceExportSheets } from '../src/features/class-details/utils/attendanceExport.ts';
+import { buildXlsxWorkbook } from '../src/shared/utils/xlsxExport.ts';
 
 test('Vietnam dates round-trip UTC timestamps without shifting the semester day', () => {
   assert.equal(dateInput('2026-10-31T17:00:00Z'), '2026-11-01');
@@ -228,4 +230,70 @@ test('status update sends a reason and concurrency snapshot without changing ver
   assert.throws(() => statusUpdatePayload(record,'ABSENT','same'), /khác/);
   assert.throws(() => statusUpdatePayload(record,'PRESENT','  '), /lý do/);
   assert.throws(() => statusUpdatePayload({...record,updatedAt:undefined},'PRESENT','Confirmed'), /tải lại/);
+});
+
+test('attendance Excel export builds valid multi-sheet xlsx workbook preserving student codes', () => {
+  const session = {
+    sessionId: 10,
+    id: 10,
+    attendanceDate: '2026-11-02T00:00:00Z',
+    startsAt: '2026-11-02T00:00:00Z',
+    endedAt: null,
+    subjectName: 'Lập trình Web',
+    status: 'ENDED',
+    participantCount: 2,
+    countCheckIn: 1,
+    canManage: true,
+  };
+  const sheets = buildAttendanceExportSheets({
+    classCode: 'IT4409',
+    className: 'Công nghệ Web',
+    sessions: [session],
+    students: [
+      {
+        studentId: 1,
+        studentName: 'Nguyễn Văn A',
+        studentCode: '00123456',
+        countCheckIn: 1,
+        totalSessions: 2,
+        statusCounts: {
+          PRESENT: 1, LATE: 0, ABSENT: 1, EXCUSED: 0, PENDING: 0, REVIEW: 0, REJECTED: 0,
+        },
+        attendanceRate: 0.5,
+      },
+    ],
+    selectedSession: session,
+    selectedSessionRecords: [
+      {
+        recordId: 100,
+        studentId: 1,
+        studentName: 'Nguyễn Văn A',
+        studentCode: '00123456',
+        status: 'PRESENT',
+        verificationStatus: 'VERIFIED',
+        source: 'APP',
+        checkedInAt: '2026-11-02T00:05:00Z',
+        reviewedAt: null,
+        reviewedBy: null,
+        reviewNote: null,
+      },
+    ],
+  });
+
+  assert.equal(sheets.length, 3);
+  assert.equal(sheets[0].rows[1][3], '00123456');
+  assert.equal(sheets[0].rows[1][13], 50);
+  assert.equal(sheets[2].rows[1][5], 'Có mặt');
+  assert.equal(attendanceExportFilename('IT4409', new Date('2026-11-02T00:00:00Z')), 'diem-danh-IT4409-2026-11-02.xlsx');
+
+  const bytes = buildXlsxWorkbook(sheets);
+  assert.equal(bytes[0], 0x50); // P
+  assert.equal(bytes[1], 0x4b); // K
+  assert.equal(bytes[2], 0x03);
+  assert.equal(bytes[3], 0x04);
+  const content = new TextDecoder().decode(bytes);
+  assert.ok(content.includes('xl/workbook.xml'));
+  assert.ok(content.includes('xl/worksheets/sheet3.xml'));
+  assert.ok(content.includes('00123456'));
+  assert.ok(content.includes('Nguyễn Văn A'));
 });

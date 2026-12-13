@@ -13,7 +13,6 @@ const TABS: Array<{
 }> = [
   { id: 'attendance', label: 'Điểm danh', teacherOnly: true },
   { id: 'people', label: 'Thành viên' },
-  { id: 'leaveRequests', label: 'Xin nghỉ học', teacherOnly: true },
   { id: 'stream', label: 'Bảng tin' },
 ];
 
