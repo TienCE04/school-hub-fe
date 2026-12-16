@@ -58,12 +58,14 @@ export function buildAttendanceExportSheets({
       const review = counts?.REVIEW ?? 0;
       const rejected = counts?.REJECTED ?? 0;
       const pending = counts?.PENDING ?? 0;
+      // The API returns a percentage on the 0–100 scale.
+      const decided = present + late + absent + rejected;
       const computedRate =
-        typeof student.attendanceRate === 'number'
-          ? Math.round(student.attendanceRate * 1000) / 10
-          : student.totalSessions > 0
-            ? Math.round(((present + late + excused) / student.totalSessions) * 1000) / 10
-            : 0;
+        typeof student.attendanceRate === 'number' && Number.isFinite(student.attendanceRate)
+          ? Math.round(student.attendanceRate * 10) / 10
+          : counts && decided > 0
+            ? Math.round(((present + late) * 1000) / decided) / 10
+            : null;
 
       return [
         index + 1,

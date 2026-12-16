@@ -259,7 +259,7 @@ test('attendance Excel export builds valid multi-sheet xlsx workbook preserving 
         statusCounts: {
           PRESENT: 1, LATE: 0, ABSENT: 1, EXCUSED: 0, PENDING: 0, REVIEW: 0, REJECTED: 0,
         },
-        attendanceRate: 0.5,
+        attendanceRate: 50,
       },
     ],
     selectedSession: session,
@@ -296,4 +296,33 @@ test('attendance Excel export builds valid multi-sheet xlsx workbook preserving 
   assert.ok(content.includes('xl/worksheets/sheet3.xml'));
   assert.ok(content.includes('00123456'));
   assert.ok(content.includes('Nguyễn Văn A'));
+});
+
+test('attendance Excel uses API percentages and matches backend rules for missing rates', () => {
+  const statusCounts = {
+    PRESENT: 6, LATE: 1, ABSENT: 1, REJECTED: 1,
+    EXCUSED: 1, PENDING: 1, REVIEW: 1,
+  };
+  const student = {
+    studentId: 1, studentName: 'Sinh viên', studentCode: 'SV001',
+    countCheckIn: 7, totalSessions: 12, statusCounts,
+  };
+  const rates = [0, 50, 80, 100, 77.8];
+  const sheets = buildAttendanceExportSheets({
+    classCode: 'IT4409', className: 'Công nghệ Web', sessions: [],
+    students: [
+      ...rates.map((attendanceRate) => ({ ...student, attendanceRate })),
+      { ...student, attendanceRate: null },
+      { ...student, attendanceRate: undefined },
+      {
+        ...student, attendanceRate: null, countCheckIn: 0, totalSessions: 3,
+        statusCounts: { ...statusCounts, PRESENT: 0, LATE: 0, ABSENT: 0, REJECTED: 0 },
+      },
+      { ...student, attendanceRate: null, statusCounts: undefined },
+    ],
+  });
+
+  assert.deepEqual(sheets[0].rows.slice(1).map((row) => row[13]), [
+    ...rates, 77.8, 77.8, null, null,
+  ]);
 });

@@ -11,12 +11,16 @@ const Layout = () => {
     navigate('/login', { replace: true });
   };
 
+  const isTeacher = user?.role === 'TEACHER';
+  const roleSubtitle = isTeacher ? 'Không gian giảng viên' : 'Không gian quản trị';
+  const headerEyebrow = isTeacher ? 'GIẢNG DẠY & CHUYÊN CẦN' : 'QUẢN TRỊ HỆ THỐNG';
+
   return (
-    <div className={`layout-container ${user?.role === 'TEACHER' ? 'teacher-workspace' : ''}`}>
+    <div className="layout-container">
       <aside className="sidebar">
         <div className="sidebar-header">
           <h2>School Hub</h2>
-          <p>{user?.role === 'TEACHER' ? 'Không gian giảng viên' : user?.role}</p>
+          <p>{roleSubtitle}</p>
         </div>
         <nav className="sidebar-nav">
           <ul>
@@ -79,9 +83,7 @@ const Layout = () => {
       <main className="main-content">
         <header className="main-header">
           <div>
-            {user?.role === 'TEACHER' && (
-              <p className="section-eyebrow">GIẢNG DẠY &amp; CHUYÊN CẦN</p>
-            )}
+            <p className="section-eyebrow">{headerEyebrow}</p>
             <h1>Xin chào, {user?.name}</h1>
           </div>
         </header>

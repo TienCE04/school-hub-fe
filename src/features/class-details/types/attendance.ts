@@ -60,6 +60,7 @@ export interface StudentStats {
   countCheckIn: number;
   totalSessions: number;
   statusCounts?: StatusCounts;
+  /** Percentage on the 0–100 scale, or null when no records are decided. */
   attendanceRate?: number | null;
 }
 
