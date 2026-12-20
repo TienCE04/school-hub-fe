@@ -22,6 +22,7 @@ import {
   dateInput,
   formatWeekRanges,
   parseCsv,
+  resolveSubjectPeriod,
   subjectWeekRangesPayload,
   timeInput,
 } from '../utils';
@@ -247,7 +248,16 @@ export function useAdminSchedule() {
   );
 
   const updateForm = useCallback((key: keyof SubjectForm, value: string) => {
-    setForm((current) => ({ ...current, [key]: value }));
+    setForm((current) => {
+      const next = { ...current, [key]: value };
+      if (key === 'startTime' || key === 'endTime') {
+        next.session = resolveSubjectPeriod(
+          next.startTime,
+          next.endTime,
+        ).session;
+      }
+      return next;
+    });
   }, []);
 
   const handleStudentQueryChange = useCallback((value: string) => {
@@ -335,12 +345,14 @@ export function useAdminSchedule() {
       return;
     }
 
+    const { session } = resolveSubjectPeriod(form.startTime, form.endTime);
+
     const payload = {
       title: form.title.trim(),
       subjectCode: form.subjectCode.trim(),
       classCode: form.classCode.trim() || undefined,
       location: form.location.trim(),
-      session: form.session,
+      session,
       startTime: startTime.toISOString(),
       endTime: endTime.toISOString(),
       startDate: vietnamDateTime(form.startDate),

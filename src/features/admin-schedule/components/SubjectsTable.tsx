@@ -1,7 +1,11 @@
 import type { WeekRange } from '../../../shared/types/common';
-import { formatDate, formatTime } from '../../../shared/utils/vietnamDate';
+import {
+  formatDate,
+  formatTime,
+  timeInput,
+} from '../../../shared/utils/vietnamDate';
 import type { Subject } from '../types';
-import { formatWeekRanges } from '../utils';
+import { formatWeekRanges, resolveSubjectPeriod } from '../utils';
 
 interface SubjectsTableProps {
   subjects: Subject[];
@@ -56,6 +60,15 @@ const SubjectsTable = ({
                   {formatDate(subject.startDate)}
                   <br />
                   {formatTime(subject.startTime)} – {formatTime(subject.endTime)}
+                  <br />
+                  <span className="badge">
+                    {
+                      resolveSubjectPeriod(
+                        timeInput(subject.startTime),
+                        timeInput(subject.endTime),
+                      ).label
+                    }
+                  </span>
                 </td>
                 <td>
                   {subject.weekRanges

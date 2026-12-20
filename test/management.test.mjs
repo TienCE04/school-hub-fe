@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dateInput, timeInput, vietnamDateTime } from '../src/shared/utils/vietnamDate.ts';
+import { dateInput, formatTime, timeInput, vietnamDateTime } from '../src/shared/utils/vietnamDate.ts';
 import { calculateSemesterEndDate, semesterPayload } from '../src/features/semesters/utils.ts';
-import { parseCsv, subjectWeekRangesPayload } from '../src/features/admin-schedule/utils.ts';
+import { parseCsv, resolveSubjectPeriod, subjectWeekRangesPayload, to24HourParts } from '../src/features/admin-schedule/utils.ts';
 import { buildScheduleImportTemplate, validateScheduleImport } from '../src/features/admin-schedule/importSchedule.ts';
 import { scheduledClassPayload } from '../src/features/schedule/utils.ts';
 import { buildLessonPlan, calendarMonthDays, currentTeachingWeek, formatWeekList, shiftCalendarDate, teachingWeeks } from '../src/features/schedule/lessonPlan.ts';
@@ -325,4 +325,19 @@ test('attendance Excel uses API percentages and matches backend rules for missin
   assert.deepEqual(sheets[0].rows.slice(1).map((row) => row[13]), [
     ...rates, 77.8, 77.8, null, null,
   ]);
+});
+
+test('24-hour time formatting and auto-detected subject session periods', () => {
+  assert.equal(formatTime('2026-11-02T00:00:00Z'), '07:00');
+  assert.equal(formatTime('2026-11-02T06:30:00Z'), '13:30');
+
+  assert.deepEqual(to24HourParts('00:15'), { hour: '00', minute: '15' });
+  assert.deepEqual(to24HourParts('14:45'), { hour: '14', minute: '45' });
+
+  assert.deepEqual(resolveSubjectPeriod('07:00', '09:00'), { session: 'MORNING', label: 'Sáng' });
+  assert.deepEqual(resolveSubjectPeriod('07:00', '12:00'), { session: 'MORNING', label: 'Sáng' });
+  assert.deepEqual(resolveSubjectPeriod('07:00', '12:30'), { session: 'MORNING', label: 'Cả ngày' });
+  assert.deepEqual(resolveSubjectPeriod('08:00', '17:00'), { session: 'MORNING', label: 'Cả ngày' });
+  assert.deepEqual(resolveSubjectPeriod('13:00', '16:30'), { session: 'AFTERNOON', label: 'Chiều' });
+  assert.deepEqual(resolveSubjectPeriod('17:30', '20:30'), { session: 'EVENING', label: 'Tối' });
 });

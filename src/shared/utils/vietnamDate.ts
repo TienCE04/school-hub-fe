@@ -42,5 +42,6 @@ export const formatTime = (value: string): string =>
         timeZone: 'Asia/Ho_Chi_Minh',
         hour: '2-digit',
         minute: '2-digit',
+        hour12: false,
       })
     : '—';

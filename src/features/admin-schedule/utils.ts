@@ -1,10 +1,65 @@
 import { dateInput, timeInput } from '../../shared/utils/vietnamDate.ts';
-import type { WeekRange } from '../../shared/types/common';
+import type { SessionPeriod, WeekRange } from '../../shared/types/common';
 import { parseWeekRanges } from '../semesters/utils.ts';
 import type { Semester, SubjectForm } from './types';
 
 export { dateInput, timeInput };
 export { parseCsv } from './importSchedule.ts';
+
+export type DisplayPeriod = 'Sáng' | 'Chiều' | 'Tối' | 'Cả ngày';
+
+export interface ResolvedSubjectPeriod {
+  session: SessionPeriod;
+  label: DisplayPeriod;
+}
+
+const parseClockMinutes = (clock: string): number | null => {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(clock.trim());
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
+};
+
+export function to24HourParts(clock: string): { hour: string; minute: string } {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(clock.trim());
+  if (!match) {
+    return { hour: '07', minute: '00' };
+  }
+  return { hour: match[1], minute: match[2] };
+}
+
+export function resolveSubjectPeriod(
+  startTime: string,
+  endTime: string,
+): ResolvedSubjectPeriod {
+  const startMinutes = parseClockMinutes(startTime);
+  const endMinutes = parseClockMinutes(endTime);
+
+  if (startMinutes === null) {
+    return { session: 'MORNING', label: 'Sáng' };
+  }
+
+  const startHour = Math.floor(startMinutes / 60);
+  const session: SessionPeriod =
+    startHour < 12 ? 'MORNING' : startHour < 17 ? 'AFTERNOON' : 'EVENING';
+
+  if (
+    startHour < 12 &&
+    endMinutes !== null &&
+    endMinutes > startMinutes &&
+    endMinutes > 12 * 60
+  ) {
+    return { session, label: 'Cả ngày' };
+  }
+
+  const label: DisplayPeriod =
+    session === 'MORNING'
+      ? 'Sáng'
+      : session === 'AFTERNOON'
+        ? 'Chiều'
+        : 'Tối';
+
+  return { session, label };
+}
 
 export const formatWeekRanges = (ranges?: WeekRange[] | null) =>
   (ranges || [])

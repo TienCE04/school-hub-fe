@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react';
-import type { Semester, Session, Subject, SubjectForm, User } from '../types';
-import { dateInput, formatWeekRanges } from '../utils';
+import type { Semester, Subject, SubjectForm, User } from '../types';
+import { dateInput, formatWeekRanges, resolveSubjectPeriod } from '../utils';
+import Time24hInput from './Time24hInput';
 
 interface SubjectFormModalProps {
   semester: Semester;
@@ -42,7 +43,10 @@ const SubjectFormModal = ({
   onSearchStudents,
   onAddStudent,
   onRemoveStudent,
-}: SubjectFormModalProps) => (
+}: SubjectFormModalProps) => {
+  const resolvedPeriod = resolveSubjectPeriod(form.startTime, form.endTime);
+
+  return (
   <div className="modal-overlay">
     <div className="modal-content glass schedule-modal-content">
       <button
@@ -98,17 +102,10 @@ const SubjectFormModal = ({
         </div>
         <div className="form-group">
           <label>Ca học</label>
-          <select
-            className="form-control"
-            value={form.session}
-            onChange={(event) =>
-              onFormChange('session', event.target.value as Session)
-            }
-          >
-            <option value="MORNING">Sáng</option>
-            <option value="AFTERNOON">Chiều</option>
-            <option value="EVENING">Tối</option>
-          </select>
+          <div className="session-auto-display" aria-live="polite">
+            <span className="badge">{resolvedPeriod.label}</span>
+            <small>Tự động xác định theo giờ bắt đầu và kết thúc.</small>
+          </div>
         </div>
         <div className="form-group">
           <label>Ngày học đầu tiên</label>
@@ -148,23 +145,21 @@ const SubjectFormModal = ({
           </small>
         </div>
         <div className="form-group">
-          <label>Giờ bắt đầu</label>
-          <input
-            type="time"
-            className="form-control"
+          <label htmlFor="subject-start-time">Giờ bắt đầu</label>
+          <Time24hInput
+            id="subject-start-time"
             value={form.startTime}
-            onChange={(event) => onFormChange('startTime', event.target.value)}
-            required
+            onChange={(value) => onFormChange('startTime', value)}
+            labelPrefix="Giờ bắt đầu"
           />
         </div>
         <div className="form-group">
-          <label>Giờ kết thúc</label>
-          <input
-            type="time"
-            className="form-control"
+          <label htmlFor="subject-end-time">Giờ kết thúc</label>
+          <Time24hInput
+            id="subject-end-time"
             value={form.endTime}
-            onChange={(event) => onFormChange('endTime', event.target.value)}
-            required
+            onChange={(value) => onFormChange('endTime', value)}
+            labelPrefix="Giờ kết thúc"
           />
         </div>
         <div className="form-group">
@@ -269,6 +264,7 @@ const SubjectFormModal = ({
       </form>
     </div>
   </div>
-);
+  );
+};
 
 export default SubjectFormModal;
