@@ -14,6 +14,9 @@ const ClassesPage = lazy(() => import('../features/classes/pages/ClassesPage'));
 const ClassDetailsPage = lazy(() => import('../features/class-details/pages/ClassDetailsPage'));
 const SchedulePage = lazy(() => import('../features/schedule/pages/SchedulePage'));
 const AdminSchedulePage = lazy(() => import('../features/admin-schedule/pages/AdminSchedulePage'));
+const AttendanceConfigPage = lazy(
+  () => import('../features/attendance-config/pages/AttendanceConfigPage'),
+);
 
 const RouteLoading = () => (
   <div className="page-loading" role="status" aria-live="polite">
@@ -66,6 +69,14 @@ export const AppRoutes = () => (
           element={
             <RoleRoute roles={['ADMIN']}>
               <AdminSchedulePage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="admin/attendance-config"
+          element={
+            <RoleRoute roles={['ADMIN']}>
+              <AttendanceConfigPage />
             </RoleRoute>
           }
         />

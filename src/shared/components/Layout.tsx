@@ -1,5 +1,5 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
-import { Book, Calendar, Home, LogOut, Users } from 'lucide-react';
+import { Book, Calendar, Home, LogOut, Settings, Users } from 'lucide-react';
 import { useAuth } from '../../features/auth/context/authContext';
 
 const Layout = () => {
@@ -49,6 +49,11 @@ const Layout = () => {
                 <li>
                   <NavLink to="/admin/schedule">
                     <Calendar className="icon" /> Môn và lịch học
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink to="/admin/attendance-config">
+                    <Settings className="icon" /> Cấu hình điểm danh
                   </NavLink>
                 </li>
               </>
