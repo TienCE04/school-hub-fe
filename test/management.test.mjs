@@ -4,7 +4,6 @@ import { dateInput, formatTime, timeInput, vietnamDateTime } from '../src/shared
 import { calculateSemesterEndDate, semesterPayload } from '../src/features/semesters/utils.ts';
 import { parseCsv, resolveSubjectPeriod, subjectWeekRangesPayload, to24HourParts } from '../src/features/admin-schedule/utils.ts';
 import { buildScheduleImportTemplate, validateScheduleImport } from '../src/features/admin-schedule/importSchedule.ts';
-import { scheduledClassPayload } from '../src/features/schedule/utils.ts';
 import { buildLessonPlan, calendarMonthDays, currentTeachingWeek, formatWeekList, shiftCalendarDate, teachingWeeks } from '../src/features/schedule/lessonPlan.ts';
 import { statusUpdatePayload } from '../src/features/class-details/utils/attendanceUtils.ts';
 import { attendanceExportFilename, buildAttendanceExportSheets } from '../src/features/class-details/utils/attendanceExport.ts';
@@ -166,12 +165,6 @@ test('import validation blocks empty files and oversized batches, and reports un
   assert.deepEqual(optional.errors, []);
   assert.equal(optional.rows[0].session, 'EVENING');
   assert.ok(optional.warnings.some((warning) => /chưa gán giảng viên/.test(warning)));
-});
-
-test('teacher class creation sends the semester and exact subject class code required by the backend', () => {
-  assert.deepEqual(scheduledClassPayload({classCode: '654321'}, 3, ' Database class ', ' New class '),
-    {name:'Database class',description:'New class',code:'654321',semesterId:3});
-  assert.throws(() => scheduledClassPayload({classCode:'654321'}, 0, 'Class', ''), /học kỳ/);
 });
 
 const plannedSubject = { startDate:'2026-11-01T17:00:00Z', startTime:'2026-11-02T00:00:00Z', endTime:'2026-11-02T02:00:00Z' };

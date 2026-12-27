@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getApiErrorMessage } from '../../../shared/api/apiError';
 import { dateInput } from '../../../shared/utils/vietnamDate';
 import { scheduleApi } from '../api/scheduleApi';
 import { buildLessonPlan } from '../lessonPlan';
-import type { Semester, Subject } from '../types';
-import { scheduledClassPayload } from '../utils';
+import type { Semester } from '../types';
 
 export function useTeachingSchedule() {
   const [searchParams] = useSearchParams();
@@ -19,12 +17,6 @@ export function useTeachingSchedule() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
-
-  const [targetSubject, setTargetSubject] = useState<Subject | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [createError, setCreateError] = useState('');
-  const [className, setClassName] = useState('');
-  const [classDescription, setClassDescription] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -154,40 +146,6 @@ export function useTeachingSchedule() {
     else window.location.reload();
   }, [selectedSemesterId]);
 
-  const openCreateClass = useCallback((subject: Subject) => {
-    setCreateError('');
-    setTargetSubject(subject);
-    setClassName(`${subject.subjectCode} - ${subject.title}`);
-    setClassDescription(`Lớp học phần ${subject.title}`);
-  }, []);
-
-  const closeCreateClass = useCallback(() => {
-    if (!creating) setTargetSubject(null);
-  }, [creating]);
-
-  const createClass = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!targetSubject || !selectedSemesterId || creating) return;
-    setCreating(true);
-    setCreateError('');
-    try {
-      await scheduleApi.createClassFromSchedule(
-        scheduledClassPayload(
-          targetSubject,
-          selectedSemesterId,
-          className,
-          classDescription,
-        ),
-      );
-      setTargetSubject(null);
-      setVersion((value) => value + 1);
-    } catch (requestError) {
-      setCreateError(getApiErrorMessage(requestError, 'Không thể tạo lớp.'));
-    } finally {
-      setCreating(false);
-    }
-  };
-
   return {
     semesters,
     selectedSemesterId,
@@ -204,15 +162,5 @@ export function useTeachingSchedule() {
     dayItems,
     start,
     end,
-    targetSubject,
-    creating,
-    createError,
-    className,
-    setClassName,
-    classDescription,
-    setClassDescription,
-    openCreateClass,
-    closeCreateClass,
-    createClass,
   };
 }

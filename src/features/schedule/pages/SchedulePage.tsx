@@ -1,7 +1,6 @@
 import { CalendarDays, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatDate } from '../../../shared/utils/vietnamDate';
-import CreateClassModal from '../components/CreateClassModal';
 import DayAgenda from '../components/DayAgenda';
 import ScheduleCard from '../components/ScheduleCard';
 import TeachingCalendar from '../components/TeachingCalendar';
@@ -26,16 +25,6 @@ const SchedulePage = () => {
     dayItems,
     start,
     end,
-    targetSubject,
-    creating,
-    createError,
-    className,
-    setClassName,
-    classDescription,
-    setClassDescription,
-    openCreateClass,
-    closeCreateClass,
-    createClass,
   } = useTeachingSchedule();
 
   const openClass = (subject: Subject) => navigate(`/classes/${subject.classCode}`);
@@ -138,7 +127,6 @@ const SchedulePage = () => {
                 key={subject.id}
                 subject={subject}
                 onOpenClass={openClass}
-                onCreateClass={openCreateClass}
               />
             ))}
             {!plans.length && (
@@ -146,20 +134,6 @@ const SchedulePage = () => {
             )}
           </div>
         </>
-      )}
-
-      {targetSubject && (
-        <CreateClassModal
-          subject={targetSubject}
-          className={className}
-          description={classDescription}
-          saving={creating}
-          error={createError}
-          onNameChange={setClassName}
-          onDescriptionChange={setClassDescription}
-          onClose={closeCreateClass}
-          onSubmit={createClass}
-        />
       )}
     </div>
   );

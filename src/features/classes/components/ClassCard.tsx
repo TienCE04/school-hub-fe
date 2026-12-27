@@ -5,7 +5,6 @@ interface ClassCardProps {
   isAdmin: boolean;
   onView: (classItem: ClassItem) => void;
   onEdit: (classItem: ClassItem) => void;
-  onManageMembers: (classItem: ClassItem) => void;
   onDelete: (classItem: ClassItem) => void;
 }
 
@@ -14,7 +13,6 @@ const ClassCard = ({
   isAdmin,
   onView,
   onEdit,
-  onManageMembers,
   onDelete,
 }: ClassCardProps) => (
   <article className="card glass class-card">
@@ -49,9 +47,6 @@ const ClassCard = ({
         <>
           <button className="btn-secondary" onClick={() => onEdit(classItem)}>
             Sửa
-          </button>
-          <button className="btn-secondary" onClick={() => onManageMembers(classItem)}>
-            Thành viên
           </button>
           <button
             className="btn-secondary btn-danger"

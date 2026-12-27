@@ -2,7 +2,6 @@ import httpClient from '../../../shared/api/httpClient';
 import type {
   Attachment,
   ClassDetailsData,
-  JoinRequest,
   RosterResponse,
 } from '../types/classDetails';
 
@@ -26,23 +25,6 @@ export const classDetailsApi = {
   getDetails: async (classCode: string) => {
     const { data } = await httpClient.get<ClassDetailsData>(`/classes/${classCode}`);
     return data;
-  },
-
-  getJoinRequests: async (classCode: string) => {
-    const { data } = await httpClient.get<JoinRequest[]>(
-      `/classes/${classCode}/join-requests`,
-    );
-    return data || [];
-  },
-
-  handleJoinRequest: async (
-    classCode: string,
-    requestId: number,
-    status: 'APPROVED' | 'REJECTED',
-  ) => {
-    await httpClient.post(`/classes/${classCode}/join-requests/${requestId}/handle`, {
-      status,
-    });
   },
 
   getRosterPage: async (classCode: string, page: number, limit: number, search?: string) => {

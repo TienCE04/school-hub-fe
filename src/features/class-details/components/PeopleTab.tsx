@@ -1,19 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Check, X } from 'lucide-react';
 import { getApiErrorMessage } from '../../../shared/api/apiError';
 import { classDetailsApi } from '../api/classDetailsApi';
-import type { JoinRequest, RosterResponse } from '../types/classDetails';
+import type { RosterResponse } from '../types/classDetails';
 
 interface PeopleTabProps {
   classCode: string;
-  refreshKey: number;
-  joinRequests: JoinRequest[];
-  isTeacher: boolean;
-  handleJoinRequestAction: (
-    requestId: number,
-    status: 'APPROVED' | 'REJECTED',
-  ) => void;
 }
 
 const emptyRoster: RosterResponse = {
@@ -24,13 +16,7 @@ const emptyRoster: RosterResponse = {
   totalPages: 0,
 };
 
-const PeopleTab = ({
-  classCode,
-  refreshKey,
-  joinRequests,
-  isTeacher,
-  handleJoinRequestAction,
-}: PeopleTabProps) => {
+const PeopleTab = ({ classCode }: PeopleTabProps) => {
   const [roster, setRoster] = useState<RosterResponse>(emptyRoster);
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState('');
@@ -68,7 +54,7 @@ const PeopleTab = ({
     return () => {
       active = false;
     };
-  }, [classCode, page, appliedQuery, refreshKey, searchVersion]);
+  }, [classCode, page, appliedQuery, searchVersion]);
 
   const handleSearch = (event: FormEvent) => {
     event.preventDefault();
@@ -166,48 +152,6 @@ const PeopleTab = ({
           </div>
         )}
       </section>
-
-      {isTeacher && (
-        <section className="card glass">
-          <div className="flex-between">
-            <h3>Yêu cầu tham gia</h3>
-            <span className="badge">{joinRequests.length}</span>
-          </div>
-          {joinRequests.length === 0 ? (
-            <p className="member-hint">Không có yêu cầu đang chờ.</p>
-          ) : (
-            <div className="member-list">
-              {joinRequests.map((request) => (
-                <div className="member-row" key={request.id}>
-                  <div className="member-avatar">
-                    {request.user.name.charAt(0).toUpperCase()}
-                  </div>
-                  <div className="member-info">
-                    <strong>{request.user.name}</strong>
-                    <small>{request.user.email}</small>
-                  </div>
-                  <button
-                    className="btn-secondary"
-                    style={{ color: '#15803d' }}
-                    onClick={() => handleJoinRequestAction(request.id, 'APPROVED')}
-                    aria-label="Duyệt"
-                  >
-                    <Check size={16} />
-                  </button>
-                  <button
-                    className="btn-secondary"
-                    style={{ color: '#dc2626' }}
-                    onClick={() => handleJoinRequestAction(request.id, 'REJECTED')}
-                    aria-label="Từ chối"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
     </div>
   );
 };

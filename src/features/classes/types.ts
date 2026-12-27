@@ -29,35 +29,9 @@ export interface ClassesResponse {
   totalPages: number;
 }
 
-export interface MemberPageResponse {
-  members: ClassMember[];
-  total: number;
-  page: number;
-  totalPages: number;
-}
-
-export interface CandidateUsersResponse {
-  users: ClassMember[];
-}
-
-export interface CreateClassPayload {
-  name: string;
-  description: string;
-  code?: string;
-  semesterId: number;
-}
-
 export interface UpdateClassPayload {
   name: string;
   description: string;
   code: string;
-  teacherId?: number | null;
   semesterId: number;
 }
-
-export const emptyMemberPage: MemberPageResponse = {
-  members: [],
-  total: 0,
-  page: 1,
-  totalPages: 0,
-};

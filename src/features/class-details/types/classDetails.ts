@@ -40,20 +40,6 @@ export interface ClassDetailsData {
   posts: Post[];
 }
 
-export interface JoinRequest {
-  id: number;
-  userId: number;
-  classId: number;
-  status: string;
-  user: {
-    id: number;
-    name: string;
-    email: string;
-    avatar?: string;
-    role: string;
-  };
-}
-
 export interface Member {
   id: number;
   name: string;

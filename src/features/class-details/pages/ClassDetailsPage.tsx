@@ -23,13 +23,10 @@ const ClassDetailsPage = () => {
     activeTab,
     setActiveTab,
     classDetails,
-    rosterRefreshKey,
-    joinRequests,
     loading,
     error,
     isTeacher,
     fetchClassData,
-    handleJoinRequestAction,
   } = useClassDetails(classCode);
 
   if (loading) {
@@ -83,13 +80,7 @@ const ClassDetailsPage = () => {
           />
         )}
         {activeTab === 'people' && (
-          <PeopleTab
-            classCode={classCode}
-            refreshKey={rosterRefreshKey}
-            joinRequests={joinRequests}
-            isTeacher={isTeacher}
-            handleJoinRequestAction={handleJoinRequestAction}
-          />
+          <PeopleTab classCode={classCode} />
         )}
       </Suspense>
     </div>
